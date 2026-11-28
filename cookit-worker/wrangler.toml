@@ -2,3 +2,8 @@
 name = "cookit-import"
 main = "worker.js"
 compatibility_date = "2026-11-01"
+
+# Monthly usage counter per household (limits in worker.js)
+[[kv_namespaces]]
+binding = "USAGE"
+id = "811f30fc99a54f5284d39d4e555f25c7"
