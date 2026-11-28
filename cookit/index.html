@@ -140,20 +140,20 @@ textarea.in{min-height:150px;line-height:1.45;resize:vertical}
 // ---------- setup (shares List It's database + lock code) ----------
 const FIREBASE_CFG={apiKey:"AIzaSyB5-IGWXIC2ADnqSY0skG2-4inuKK9RBjE",authDomain:"list-it-42be0.firebaseapp.com",databaseURL:"https://list-it-42be0-default-rtdb.firebaseio.com",projectId:"list-it-42be0",storageBucket:"list-it-42be0.firebasestorage.app",messagingSenderId:"54931131581",appId:"1:54931131581:web:3d6dad84545da89e6f7bd4"};
 const PW='cindy';
-const UN={scott:'Scott',leigh:'Leigh'};
+let UN={},MEMBERS=[];try{const m=JSON.parse(localStorage.getItem('li2_members')||'{}');MEMBERS=Object.keys(m).sort((a,b)=>(m[a].order||0)-(m[b].order||0));MEMBERS.forEach(k=>UN[k]=m[k].name);}catch(e){}
+const HH=localStorage.getItem('li2_hh');const WORKER='https://cookit-import.scott-j-modra.workers.dev';
 const CATS={produce:['apple','banana','orange','grape','strawberr','blueberr','mango','pear','peach','cherr','kiwi','melon','lemon','lime','pineapple','avocado','berr','plum','nectarine','passionfruit','mandarin','grapefruit','pomegranate','fig','spinach','broccoli','carrot','potato','onion','garlic','tomato','lettuce','cucumber','capsicum','zucchini','mushroom','celery','corn','bean','peas','asparagus','kale','salad','leek','cabbage','cauliflower','pumpkin','squash','beetroot','radish','ginger','basil','parsley','coriander','mint','chilli','chili','bok choy','silverbeet','rocket','spring onion','fennel','eggplant','thyme','rosemary','dill','shallot'],meatdairy:['chicken','beef','pork','lamb','fish','salmon','tuna','prawn','mince','steak','sausage','bacon','ham','turkey','duck','meat','seafood','fillet','breast','thigh','chorizo','salami','schnitzel','barramundi','milk','cheese','butter','yogurt','yoghurt','cream','egg','ricotta','mozzarella','parmesan','cheddar','feta','haloumi','mascarpone']};
 const catOf=n=>{const l=n.toLowerCase();for(const[c,ks]of Object.entries(CATS))if(ks.some(k=>l.includes(k)))return c;return'other';};
 
-let db=null,me=localStorage.getItem('listit_user'),recipes={},config={},curId=null,scale=1,tagFilter='All';
+let db=null,me=localStorage.getItem('li2_user'),recipes={},config={},curId=null,scale=1,tagFilter='All';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 window.onload=()=>{
   if(window.self!==window.top){const g=document.querySelector('#home .icon-btn');if(g)g.style.display='none';}
-  try{recipes=JSON.parse(localStorage.getItem('cookit_cache')||'{}');}catch(e){}
+  try{recipes=JSON.parse(localStorage.getItem('ci2_cache')||'{}');}catch(e){}
   renderHome();
-  if(!localStorage.getItem('listit_auth'))showCodeGate();
-  else if(!me)showWhoGate();
+  if(!HH||!me){const g=$('gate');g.classList.remove('hide');g.innerHTML='<div style="font-size:60px">🍳</div><h1 style="margin:0">Open Cook It from List It</h1><div style="color:var(--mute)">Cook It lives in the Cook tab.</div>';}
   else start();
 if('serviceWorker' in navigator){
   // Auto-update: when a new version has downloaded, switch to it straight away.
@@ -178,18 +178,16 @@ function showWhoGate(){
   <button class="big" style="max-width:280px;background:var(--s)" onclick="pickMe('scott')">Scott</button>
   <button class="big" style="max-width:280px;background:var(--l)" onclick="pickMe('leigh')">Leigh</button>`;
 }
-function pickMe(u){me=u;localStorage.setItem('listit_user',u);$('gate').classList.add('hide');start();}
+function pickMe(u){me=u;localStorage.setItem('li2_user',u);$('gate').classList.add('hide');start();}
 
 function start(){
   if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CFG);
-  db=firebase.database();
+  db=firebase.database();const _ref=db.ref.bind(db);db.ref=p=>(p&&!String(p).startsWith('.info'))?_ref('households/'+HH+'/'+p):_ref(p);
   let on=false;
   const connect=()=>firebase.auth().signInAnonymously().catch(()=>setTimeout(connect,5000));
   firebase.auth().onAuthStateChanged(u=>{
     if(u&&!on){on=true;
-      db.ref('cookit/recipes').on('value',s=>{recipes=s.val()||{};try{localStorage.setItem('cookit_cache',JSON.stringify(recipes));}catch(e){}renderHome();if(curId&&!$('recipe').classList.contains('hide'))renderRecipe();},e=>toast('Could not load recipes: '+e.code));
-      db.ref('cookit/config').on('value',s=>{config=s.val()||{};});
-      seedOnce();
+      db.ref('cookit/recipes').on('value',s=>{recipes=s.val()||{};if(!window._mig){window._mig=1;setTimeout(migratePhotos,500);}try{localStorage.setItem('ci2_cache',JSON.stringify(recipes));}catch(e){}renderHome();if(curId&&!$('recipe').classList.contains('hide'))renderRecipe();},e=>toast('Could not load recipes: '+e.code));
     }else if(!u)connect();
   });
 }
@@ -241,7 +239,7 @@ function renderHome(){
   if(!tags.includes(tagFilter))tagFilter='All';
   $('tagchips').innerHTML=tags.length>1?tags.map(t=>`<button class="chip${t===tagFilter?' on':''}" onclick="tagFilter=this.dataset.t;renderHome()" data-t="${esc(t)}">${esc(t)}</button>`).join(''):'';
   const rs=all.filter(r=>(tagFilter==='All'||(r.tags||[]).includes(tagFilter))&&(!q||(r.title||'').toLowerCase().includes(q)||(r.ingredients||[]).some(i=>i.n.toLowerCase().includes(q))||(r.tags||[]).some(t=>t.toLowerCase().includes(q))));
-  $('grid').innerHTML=rs.map(r=>`<button class="card" onclick="openRecipe('${r.id}')"><div class="ph" style="${r.photo?`background-image:url(${r.photo})`:''}">${r.photo?'':'🍽️'}</div><div class="tx"><div class="t">${esc(r.title||'Untitled')}</div><div class="m">${r.cals?r.cals+' cal · ':''}${avgStars(r)}${(r.log?Object.keys(r.log).length:0)?' · cooked '+Object.keys(r.log).length+'×':''}</div></div></button>`).join('');
+  $('grid').innerHTML=rs.map(r=>`<button class="card" onclick="openRecipe('${r.id}')"><div class="ph" style="${thumbOf(r)?`background-image:url(${thumbOf(r)})`:''}">${thumbOf(r)?'':'🍽️'}</div><div class="tx"><div class="t">${esc(r.title||'Untitled')}</div><div class="m">${r.cals?r.cals+' cal · ':''}${avgStars(r)}${(r.log?Object.keys(r.log).length:0)?' · cooked '+Object.keys(r.log).length+'×':''}</div></div></button>`).join('');
   $('empty').classList.toggle('hide',all.length>0);
 }
 const avgStars=r=>{const v=Object.values(r.ratings||{}).filter(Boolean);return v.length?'★ '+(Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10):'';};
@@ -256,7 +254,7 @@ function renderRecipe(){
   const sv=Math.round(servings(r)),log=Object.values(r.log||{}).sort((a,b)=>b.at-a.at);
   $('recipe').innerHTML=`
   <button class="back" onclick="closeRecipe()">‹ Recipes</button>
-  <div class="hero" style="${r.photo?`background-image:url(${r.photo})`:''}" onclick="pickPhoto()">${r.photo&&r.photoFrom==='import'?'<div style="align-self:flex-end;margin:0 0 12px auto;margin-right:12px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:6px 10px;border-radius:10px">📷 Recipe photo · tap to add yours</div>':''}${r.photo?'':'<div style="text-align:center"><div>📷</div><div style="font-size:15px;color:var(--mute)">Add a photo</div></div>'}</div>
+  <div class="hero" style="${fullOf(r)?`background-image:url(${fullOf(r)})`:''}" onclick="pickPhoto()">${fullOf(r)&&r.photoFrom==='import'?'<div style="align-self:flex-end;margin:0 0 12px auto;margin-right:12px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:6px 10px;border-radius:10px">📷 Recipe photo · tap to add yours</div>':''}${fullOf(r)?'':'<div style="text-align:center"><div>📷</div><div style="font-size:15px;color:var(--mute)">Add a photo</div></div>'}</div>
   <div class="title">${esc(r.title||'Untitled')}</div>
   ${(r.tags||[]).length?`<div class="tagrow">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
   <div class="stats">
@@ -272,7 +270,7 @@ function renderRecipe(){
   ${(r.steps||[]).map((s,k)=>`<div class="stp"><div class="n">${k+1}</div><div>${esc(s)}</div></div>`).join('')||'<div class="hint">None yet</div>'}
   ${r.notes?`<h2>Notes</h2><div class="note">${esc(r.notes)}</div>`:''}
   <h2>Ratings</h2>
-  ${['scott','leigh'].map(u=>`<div class="who"><b>${UN[u]}</b><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${(r.ratings||{})[u]>=n?'on':''}" ${u===me?`onclick="rate(${n})"`:'style="pointer-events:none"'}>★</button>`).join('')}</div></div>`).join('')}
+  ${MEMBERS.map(u=>`<div class="who"><b>${UN[u]}</b><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${(r.ratings||{})[u]>=n?'on':''}" ${u===me?`onclick="rate(${n})"`:'style="pointer-events:none"'}>★</button>`).join('')}</div></div>`).join('')}
   <h2>Cooked</h2>
   <div class="hint" style="font-size:16px">${log.length?`${log.length}× · last ${new Date(log[0].at).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})} (${UN[log[0].by]||''})`:'Not yet'}</div>
   <button class="sec" style="width:100%;margin-top:10px" onclick="markCooked()">✅ We cooked this today</button>
@@ -282,7 +280,7 @@ function renderRecipe(){
 function rate(n){const cur=(recipes[curId].ratings||{})[me];save(`cookit/recipes/${curId}/ratings/${me}`,cur===n?null:n);}
 function markCooked(){const id='c'+Date.now();save(`cookit/recipes/${curId}/log/${id}`,{at:Date.now(),by:me});toast('Logged 👍');}
 function pickPhoto(){$('photoin').click();}
-function gotPhoto(inp){const f=inp.files[0];if(!f)return;compress(f,700,.72).then(d=>{save(`cookit/recipes/${curId}/photo`,d);save(`cookit/recipes/${curId}/photoFrom`,'own');toast('Photo saved');});inp.value='';}
+function gotPhoto(inp){const f=inp.files[0];if(!f)return;compress(f,700,.72).then(d=>{storePhoto(curId,d,'own').then(()=>{renderRecipe();toast('Photo saved');});});inp.value='';}
 function shrink(src,max,q){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{let w=img.width,h=img.height,k=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q));};img.onerror=rej;img.src=src;});}
 function cropBox(dataUrl,b){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{let[x0,y0,x1,y1]=b.map(Number);if(!(x1>x0&&y1>y0))return rej();const W=img.width,H=img.height,sx=x0*W,sy=y0*H,sw=(x1-x0)*W,sh=(y1-y0)*H;if(sw<60||sh<60)return rej();const k=Math.min(1,700/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.75));};img.onerror=rej;img.src=dataUrl;});}
 function compress(file,max,qual){return new Promise(res=>{const rd=new FileReader();rd.onload=e=>{const img=new Image();img.onload=()=>{let w=img.width,h=img.height;if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);res(c.toDataURL('image/jpeg',qual));};img.src=e.target.result;};rd.readAsDataURL(file);});}
@@ -293,7 +291,7 @@ function sheet(html,full){$('sheetwrap').innerHTML=`<div class="mask${full?' ful
 function closeSheet(){$('sheetwrap').innerHTML='';document.body.style.overflow='';document.querySelectorAll('.screen').forEach(e=>e.style.overflow='');}
 
 function openAdd(){
-  const ai=!!config.worker;
+  const ai=!!WORKER;
   sheet(`<h3>Add a recipe</h3>
   <button class="opt" onclick="importLink()"><span>🔗</span><div>From a link<small>${ai?'Paste a recipe webpage':'Needs the import set up (⚙️)'}</small></div></button>
   <button class="opt" onclick="${ai?"$('scanin').click()":"toast('Set up import first in ⚙️')"}"><span>📸</span><div>Scan a photo<small>${ai?'Cookbook page, screenshot or handwritten card':'Needs the import set up (⚙️)'}</small></div></button>
@@ -302,7 +300,7 @@ function openAdd(){
   <input type="file" id="scanin" accept="image/*" class="hide" onchange="importPhoto(this)">`);
 }
 function importLink(){
-  if(!config.worker){toast('Set up import first in ⚙️');return;}
+  if(!WORKER){toast('Set up import first in ⚙️');return;}
   sheet(`<h3>Import from a link</h3><input class="in" id="url" type="url" placeholder="https://..." autofocus>
   <div class="hint">Tip: on a recipe page tap Share → Copy, then paste here.</div>
   <button class="big" style="margin-top:16px" onclick="runImport({url:$('url').value.trim()})">Import</button>`);
@@ -313,7 +311,7 @@ async function runImport(body){
   if(body.url!==undefined&&!/^https?:\/\//.test(body.url)){toast('That doesn\'t look like a link');return;}
   sheet(`<h3>Reading the recipe…</h3><div class="spin"></div><div class="hint" style="text-align:center">Usually 10–30 seconds</div>`);
   try{
-    const res=await fetch(config.worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:PW,...body})});
+    const res=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:PW,household:HH,...body})});
     const j=await res.json();if(!res.ok||j.error)throw new Error(j.error||res.status);
     let photo='';
     if(body.image&&Array.isArray(j.dishBox))photo=await cropBox(body.image,j.dishBox).catch(()=>'');
@@ -349,7 +347,7 @@ function openEdit(id,pre){
   <label class="f">Name</label><input class="in" id="e-t" value="${esc(r.title||'')}">
   <div style="display:flex;gap:10px"><div style="flex:1"><label class="f">Serves</label><input class="in" id="e-s" type="number" inputmode="numeric" value="${r.servings||4}"></div>
   <div style="flex:1"><label class="f">Cal / serve</label><input class="in" id="e-c" type="number" inputmode="numeric" value="${r.cals||''}"></div></div>
-  ${config.worker?`<button class="sec" style="width:100%;margin-top:10px" onclick="estimate()">🔥 Estimate calories</button>`:''}
+  ${WORKER?`<button class="sec" style="width:100%;margin-top:10px" onclick="estimate()">🔥 Estimate calories</button>`:''}
   <label class="f">Ingredients</label><textarea class="in grow" id="e-i" placeholder="400 g spaghetti&#10;2 cloves garlic">${esc((r.ingredients||[]).map(ingLine).join('\n'))}</textarea>
   <div class="hint">One per line. Put the amount first so it scales.</div>
   <label class="f">Method</label><textarea class="in grow" id="e-m" placeholder="One step per line">${esc((r.steps||[]).join('\n'))}</textarea>
@@ -370,7 +368,7 @@ async function saveEdit(){try{await saveEdit2();}catch(e){if(!e.code)toast("Save
 async function saveEdit2(){
   const d=readDraft();if(!db){toast('Not connected yet — try again in a sec');return;}
   if(draftId){const o=recipes[draftId];await save(`cookit/recipes/${draftId}`,{...o,...d,cals:d.cals,calsKey:(draft&&draft.calsKey)||o.calsKey||null,editedBy:me,editedAt:Date.now()});closeSheet();renderRecipe();}
-  else{const id='r'+Date.now()+Math.random().toString(36).slice(2,5);await save(`cookit/recipes/${id}`,{...d,calsKey:draft.calsKey||null,photo:draft.photo||'',photoFrom:draft.photoFrom||'',by:me,at:Date.now()});closeSheet();recipes[id]={...d};openRecipe(id);}
+  else{const id='r'+Date.now()+Math.random().toString(36).slice(2,5);const ph=draft.photo||'';await save(`cookit/recipes/${id}`,{...d,calsKey:draft.calsKey||null,photo:/^https?:/.test(ph)?ph:'',photoFrom:ph?(draft.photoFrom||'import'):'',by:me,at:Date.now()});if(/^data:/.test(ph))await storePhoto(id,ph,draft.photoFrom||'import');closeSheet();recipes[id]={...d};openRecipe(id);}
   toast('Saved');
 }
 async function estimate(){
@@ -378,7 +376,7 @@ async function estimate(){
   const key=calKey(d);
   if(draft&&draft.calsKey===key&&draft.cals){$('e-c').value=draft.cals;toast(`Ingredients unchanged: still about ${draft.cals} cal per serve`);return;}
   toast('Estimating…',20000);
-  try{const res=await fetch(config.worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:PW,estimate:{servings:d.servings,ingredients:d.ingredients.map(ingLine)}})});const j=await res.json();if(!res.ok||j.error)throw new Error(j.error||res.status);$('e-c').value=j.calsPerServing;draft={...draft,cals:j.calsPerServing,calsKey:key};toast(`About ${j.calsPerServing} cal per serve`);}
+  try{const res=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:PW,household:HH,estimate:{servings:d.servings,ingredients:d.ingredients.map(ingLine)}})});const j=await res.json();if(!res.ok||j.error)throw new Error(j.error||res.status);$('e-c').value=j.calsPerServing;draft={...draft,cals:j.calsPerServing,calsKey:key};toast(`About ${j.calsPerServing} cal per serve`);}
   catch(e){toast('Estimate failed: '+e.message);}
 }
 function delRecipe(){if(!confirm('Delete this recipe for both of you?'))return;db.ref(`cookit/recipes/${draftId}`).remove();closeSheet();closeRecipe();}
@@ -449,11 +447,19 @@ setInterval(()=>{if(timers.length)tick();},500);
 // ---------- settings ----------
 function openSettings(){
   sheet(`<h3>Settings</h3>
-  <label class="f">You are</label><div class="row2" style="margin-top:0">${['scott','leigh'].map(u=>`<button class="sec" style="${u===me?'background:var(--ink);color:#fff':''}" onclick="me='${u}';localStorage.setItem('listit_user','${u}');openSettings()">${UN[u]}</button>`).join('')}</div>
-  <label class="f">Import link (Cloudflare Worker)</label><input class="in" id="wk" type="url" value="${esc(config.worker||'')}" placeholder="https://cookit-import.xxxx.workers.dev">
+  <label class="f">You are</label><div class="row2" style="margin-top:0">${MEMBERS.map(u=>`<button class="sec" style="${u===me?'background:var(--ink);color:#fff':''}" onclick="me='${u}';localStorage.setItem('li2_user','${u}');openSettings()">${UN[u]}</button>`).join('')}</div>
+  <label class="f">Import link (Cloudflare Worker)</label><input class="in" id="wk" type="url" value="${esc(WORKER||'')}" placeholder="https://cookit-import.xxxx.workers.dev">
   <div class="hint">Set once — Leigh's phone picks it up automatically.</div>
   <button class="big" style="margin-top:14px" onclick="save('cookit/config/worker',$('wk').value.trim()||null).then(()=>{closeSheet();toast('Saved')})">Save</button>`);
 }
+
+// Photos: the list only downloads a tiny thumbnail; the full photo loads when you open a recipe.
+let photoCache={};
+const thumbOf=r=>r.thumb||(/^https?:/.test(r.photo||'')?r.photo:'')||(/^data:/.test(r.photo||'')?r.photo:'');
+function fullOf(r){if(photoCache[curId])return photoCache[curId];if(r.photo)return r.photo;if(r.hasPhoto&&curId&&!photoCache['_l'+curId]){const id=curId;photoCache['_l'+id]=1;db.ref('cookit/photos/'+id).once('value').then(x=>{if(x.val()){photoCache[id]=x.val();if(curId===id)renderRecipe();}});}return r.thumb||'';}
+async function storePhoto(id,dataUrl,from){const full=await shrink(dataUrl,700,.72),th=await shrink(dataUrl,160,.6);photoCache[id]=full;
+  await db.ref('cookit/photos/'+id).set(full);await db.ref('cookit/recipes/'+id).update({thumb:th,hasPhoto:true,photo:null,photoFrom:from});}
+async function migratePhotos(){const todo=Object.entries(recipes).filter(([,r])=>/^data:/.test(r.photo||''));for(const[id,r]of todo){try{await storePhoto(id,r.photo,r.photoFrom||'own');}catch(e){}}}
 </script>
 </body>
 </html>

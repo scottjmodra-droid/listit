@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>List it</title>
@@ -199,6 +201,7 @@ button,input,select,textarea{font-family:inherit}
 .fav-chip:active{opacity:0.8;transform:scale(0.97)}
 .fav-btn{background:none;border:none;font-size:16px;cursor:pointer;padding:2px;line-height:1;flex-shrink:0;opacity:0.2}
 .fav-btn.on{opacity:1}
+#tb-todo,#tb-shared,#sv-todo,#sv-shared{display:none!important}
 </style>
 </head>
 <body>
@@ -367,28 +370,31 @@ button,input,select,textarea{font-family:inherit}
 </div>
 
 <script>
-const UC={scott:'#2433B0',leigh:'#E0355A'},UN={scott:'Scott',leigh:'Leigh'};
+const COLS=['#2433B0','#E0355A'];let UC={},UN={},MEMBERS=[];
+function setMembers(m){MEMBERS=Object.keys(m||{}).sort((a,b)=>(m[a].order||0)-(m[b].order||0));UC={};UN={};MEMBERS.forEach((k,i)=>{UC[k]=COLS[i%2];UN[k]=m[k].name;});}
+try{setMembers(JSON.parse(localStorage.getItem('li2_members')||'{}'));}catch(e){}
 const CATS={produce:['apple','banana','orange','grape','strawberry','blueberry','mango','pear','peach','cherry','kiwi','watermelon','lemon','lime','pineapple','avocado','berry','berries','melon','plum','nectarine','passionfruit','mandarin','grapefruit','pomegranate','fig','spinach','broccoli','carrot','potato','onion','garlic','tomato','lettuce','cucumber','capsicum','pepper','zucchini','mushroom','celery','corn','bean','peas','asparagus','kale','salad','leek','cabbage','cauliflower','pumpkin','squash','sweet potato','beetroot','radish','ginger','basil','parsley','coriander','mint','chilli','chili','bok choy','silverbeet','rocket','spring onion','fennel','eggplant'],meatdairy:['chicken','beef','pork','lamb','fish','salmon','tuna','prawn','shrimp','mince','steak','sausage','bacon','ham','turkey','duck','meat','seafood','fillet','breast','thigh','wing','ribs','chorizo','salami','deli','schnitzel','cod','barramundi','oyster','crab','milk','cheese','butter','yogurt','yoghurt','cream','egg','eggs','sour cream','ricotta','mozzarella','parmesan','cheddar','feta','brie','margarine','oat milk','almond milk','soy milk','cream cheese','cottage cheese','haloumi']};
 const CORD=['produce','meatdairy','other'];
 const CLBL={produce:'Fruit / Veg',meatdairy:'Meat & Dairy',other:'Other'};
 const PLBL={now:'Now',soon:'Soon',later:'Later'},WLBL={towatch:'To watch',watching:'Watching',watched:'Watched'},GLBL={comedy:'Comedy',drama:'Drama',thriller:'Thriller',horror:'Horror',action:'Action',documentary:'Doco',other:'Other'};
 const SMETA={grocery:{title:'Shop',bar:'bg-grocery',na:'ag'},cook:{title:'Cook',bar:'bg-cook',na:'ak'},watch:{title:'To Watch',bar:'bg-watch',na:'aw'},todo:{title:'Buy / Do',bar:'bg-todo',na:'at'},shared:{title:'Shared',bar:'bg-shared',na:'as'}};
-let me=localStorage.getItem('listit_user'),db=null,live={grocery:{},cook:{},watch:{},todo:{},shared:{},favourites:{}},wFilters=new Set(['all']),todoWhoFilter='both',undoData=null,undoTimer=null,sheetCb=null,pendingCookPhoto='';
+let me=localStorage.getItem('li2_user'),db=null,live={grocery:{},cook:{},watch:{},todo:{},shared:{},favourites:{}},wFilters=new Set(['all']),todoWhoFilter='both',undoData=null,undoTimer=null,sheetCb=null,pendingCookPhoto='';
 
 const FIREBASE_CFG={apiKey:"AIzaSyB5-IGWXIC2ADnqSY0skG2-4inuKK9RBjE",authDomain:"list-it-42be0.firebaseapp.com",databaseURL:"https://list-it-42be0-default-rtdb.firebaseio.com",projectId:"list-it-42be0",storageBucket:"list-it-42be0.firebasestorage.app",messagingSenderId:"54931131581",appId:"1:54931131581:web:3d6dad84545da89e6f7bd4"};
 
 const PW='cindy';
+let HH=localStorage.getItem('li2_hh');
 window.onload=()=>{
-  if(!localStorage.getItem('listit_auth')){document.getElementById('pw-overlay').style.display='flex';setTimeout(()=>{const f=document.getElementById('pw-input');if(f)f.focus();},120);}
+  if(!HH||!me||!MEMBERS.length)showHHGate();
   else initFirebase(FIREBASE_CFG);
 };
-function submitPw(){const v=document.getElementById('pw-input').value.trim().toLowerCase();if(v===PW){localStorage.setItem('listit_auth','1');hide('pw-overlay');initFirebase(FIREBASE_CFG);}else{document.getElementById('pw-err').style.display='block';document.getElementById('pw-input').value='';document.getElementById('pw-input').focus();}}
+function submitPw(){const v=document.getElementById('pw-input').value.trim().toLowerCase();if(v===PW){localStorage.setItem('li2_auth','1');hide('pw-overlay');initFirebase(FIREBASE_CFG);}else{document.getElementById('pw-err').style.display='block';document.getElementById('pw-input').value='';document.getElementById('pw-input').focus();}}
 function hide(id){document.getElementById(id).style.display='none';}
 
 function initFirebase(cfg){
   // Show the saved list straight away, before anything else loads.
-  try{const c=JSON.parse(localStorage.getItem('listit_cache')||'{}');if(Object.keys(c).length){Object.assign(live,c);renderAll();}}catch(e){}
-  if(!me){document.getElementById('user-overlay').style.display='flex';}else launchApp();
+  try{const c=JSON.parse(localStorage.getItem('li2_cache')||'{}');if(Object.keys(c).length){Object.assign(live,c);renderAll();}}catch(e){}
+  launchApp();
   if(typeof firebase==='undefined'){setTimeout(()=>initFirebase2(cfg),3000);return;}
   initFirebase2(cfg);
 }
@@ -396,6 +402,8 @@ function initFirebase2(cfg){
   if(typeof firebase==='undefined'){setTimeout(()=>initFirebase2(cfg),3000);return;}
   if(!firebase.apps.length)firebase.initializeApp(cfg);
   db=firebase.database();
+  const _ref=db.ref.bind(db);db.ref=p=>(p&&!String(p).startsWith('.info')&&!String(p).startsWith('/'))?_ref('households/'+HH+'/'+p):_ref(p);
+  db.root=p=>_ref(p);
   // The database only answers apps that have identified themselves, so do that quietly first.
   // No email or password is involved. If it fails (no connection), try again shortly.
   let listening=false;
@@ -403,8 +411,8 @@ function initFirebase2(cfg){
   firebase.auth().onAuthStateChanged(u=>{if(u&&!listening){listening=true;setupListeners();}else if(!u)connect();});
 }
 function renderAll(){['grocery','cook','watch','todo','shared'].forEach(renderSec);rFavStrip();}
-function pickUser(u){me=u;localStorage.setItem('listit_user',u);hide('user-overlay');launchApp();}
-function launchApp(){const a=document.getElementById('app');a.style.cssText='display:flex;flex-direction:column;height:100%';document.getElementById('chip-dot').style.background=UC[me];document.getElementById('chip-name').textContent=UN[me];addSectionSwipe();setAppIcon();;const o=localStorage.getItem('listit_open');if(o&&o!=='grocery')goSec(o,document.getElementById('tb-'+o));}
+function pickUser(u){me=u;localStorage.setItem('li2_user',u);hide('user-overlay');launchApp();}
+function launchApp(){const a=document.getElementById('app');a.style.cssText='display:flex;flex-direction:column;height:100%';document.getElementById('chip-dot').style.background=UC[me];document.getElementById('chip-name').textContent=UN[me];addSectionSwipe();setAppIcon();;const o=localStorage.getItem('li2_open');if(o&&o!=='grocery')goSec(o,document.getElementById('tb-'+o));}
 function genAppIcon(){
   const s=180,c=document.createElement('canvas');c.width=s;c.height=s;const ctx=c.getContext('2d');
   const r=40;ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(s-r,0);ctx.quadraticCurveTo(s,0,s,r);ctx.lineTo(s,s-r);ctx.quadraticCurveTo(s,s,s-r,s);ctx.lineTo(r,s);ctx.quadraticCurveTo(0,s,0,s-r);ctx.lineTo(0,r);ctx.quadraticCurveTo(0,0,r,0);ctx.closePath();ctx.fillStyle='#2433B0';ctx.fill();
@@ -418,34 +426,33 @@ function setAppIcon(){
   ['apple-touch-icon','icon'].forEach(rel=>{let l=document.querySelector(`link[rel='${rel}']`);if(!l){l=document.createElement('link');l.rel=rel;document.head.appendChild(l);}l.href=d;});
 }
 function addSectionSwipe(){const app=document.getElementById('app');let sx=0,sy=0,sw=false;app.addEventListener('touchstart',e=>{if(e.target.closest('.sw-content')||e.target.closest('.fbar'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;sw=true;},{passive:true});app.addEventListener('touchend',e=>{if(!sw)return;sw=false;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx<0&&curSec<SECS.length-1)goSec(SECS[curSec+1],document.getElementById('tb-'+SECS[curSec+1]));else if(dx>0&&curSec>0)goSec(SECS[curSec-1],document.getElementById('tb-'+SECS[curSec-1]));}},{passive:true});}
-function switchUser(){const n=me==='scott'?'leigh':'scott';if(confirm('Switch to '+UN[n]+'?')){me=n;localStorage.setItem('listit_user',me);document.getElementById('chip-dot').style.background=UC[me];document.getElementById('chip-name').textContent=UN[me];}}
+function switchUser(){const n=MEMBERS.find(k=>k!==me);if(confirm('Switch to '+UN[n]+'?')){me=n;localStorage.setItem('li2_user',me);document.getElementById('chip-dot').style.background=UC[me];document.getElementById('chip-name').textContent=UN[me];}}
 
 function setupListeners(){
-  // old Cook list retired: Cook tab now shows Cook It. Clear the old items once.
-  if(!localStorage.getItem('listit_cook_cleared')){db.ref('cook').remove().then(()=>localStorage.setItem('listit_cook_cleared','1')).catch(()=>{});}
-  db.ref('cookit/config/worker').on('value',x=>{wWorker=x.val()||null;});
+
   db.ref('.info/connected').on('value',x=>{if(x.val())flushOutbox();});
-  db.ref('settings/hidden').on('value',x=>{hiddenTabs=x.val()||{};try{localStorage.setItem('listit_hidden',JSON.stringify(hiddenTabs));}catch(e){}applyHidden();});
+  db.ref('meta/members').on('value',x=>{const m=x.val();if(m){setMembers(m);localStorage.setItem('li2_members',JSON.stringify(m));}});
+  db.ref('settings/hidden').on('value',x=>{hiddenTabs=x.val()||{todo:true,shared:true};try{localStorage.setItem('li2_hidden',JSON.stringify(hiddenTabs));}catch(e){}applyHidden();});
   ['grocery','watch','todo','shared'].forEach(s=>{
     db.ref(s).on('value',snap=>{
       live[s]=snap.val()||{};
       outbox.filter(j=>j.p.split('/')[0]===s).forEach(j=>{const k=j.p.split('/');let o=live;for(let i=0;i<k.length-1;i++){if(o[k[i]]==null||typeof o[k[i]]!=='object')o[k[i]]={};o=o[k[i]];}if(j.v==null)delete o[k[k.length-1]];else o[k[k.length-1]]=j.v;});
-      try{const c=JSON.parse(localStorage.getItem('listit_cache')||'{}');c[s]=live[s];localStorage.setItem('listit_cache',JSON.stringify(c));}catch(e){}
+      try{const c=JSON.parse(localStorage.getItem('li2_cache')||'{}');c[s]=live[s];localStorage.setItem('li2_cache',JSON.stringify(c));}catch(e){}
       renderSec(s);
     });
   });
   db.ref('favourites').on('value',snap=>{
     live.favourites=snap.val()||{};
-    try{const c=JSON.parse(localStorage.getItem('listit_cache')||'{}');c.favourites=live.favourites;localStorage.setItem('listit_cache',JSON.stringify(c));}catch(e){}
+    try{const c=JSON.parse(localStorage.getItem('li2_cache')||'{}');c.favourites=live.favourites;localStorage.setItem('li2_cache',JSON.stringify(c));}catch(e){}
     rFavStrip();rGrocery();
   });
 }
 // Writes show on screen straight away, and are kept on the phone until the database confirms them,
 // so ticking things off with no signal works and syncs later (even if the app is closed in between).
-let outbox=[];try{outbox=JSON.parse(localStorage.getItem('listit_outbox')||'[]');}catch(e){}
-const saveOutbox=()=>{try{localStorage.setItem('listit_outbox',JSON.stringify(outbox));}catch(e){}};
+let outbox=[];try{outbox=JSON.parse(localStorage.getItem('li2_outbox')||'[]');}catch(e){}
+const saveOutbox=()=>{try{localStorage.setItem('li2_outbox',JSON.stringify(outbox));}catch(e){}};
 function applyLocal(p,v){const k=p.split('/'),top=k[0];if(!(top in live))return;let o=live;for(let i=0;i<k.length-1;i++){if(o[k[i]]==null||typeof o[k[i]]!=='object')o[k[i]]={};o=o[k[i]];}if(v==null)delete o[k[k.length-1]];else o[k[k.length-1]]=v;
-  try{const c=JSON.parse(localStorage.getItem('listit_cache')||'{}');c[top]=live[top];localStorage.setItem('listit_cache',JSON.stringify(c));}catch(e){}renderSec(top);}
+  try{const c=JSON.parse(localStorage.getItem('li2_cache')||'{}');c[top]=live[top];localStorage.setItem('li2_cache',JSON.stringify(c));}catch(e){}renderSec(top);}
 function dbWrite(p,v){applyLocal(p,v);const job={p,v,t:Date.now()+Math.random()};outbox.push(job);saveOutbox();
   if(db)db.ref(p).set(v==null?null:v).then(()=>{outbox=outbox.filter(j=>j.t!==job.t);saveOutbox();}).catch(()=>{});}
 function flushOutbox(){if(!db||!outbox.length)return;outbox.slice().forEach(job=>db.ref(job.p).set(job.v==null?null:job.v).then(()=>{outbox=outbox.filter(j=>j.t!==job.t);saveOutbox();}).catch(()=>{}));}
@@ -518,8 +525,8 @@ function rWatch(){
 let wSort='new',wsT=null,wsSeq=0;
 const wScore=it=>it.rt?parseInt(it.rt):it.imdb?parseFloat(it.imdb)*10:-1;
 const wMyStars=it=>{const v=Object.values(it.ratings||{}).filter(Boolean);return v.length?`<span class="pill p-tag">★ ${Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10}</span>`:'';};
-let wWorker=null;
-function wApi(body){if(!wWorker)return Promise.reject(new Error('Lookup not set up'));return fetch(wWorker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:PW,...body})}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j;});}
+let wWorker='https://cookit-import.scott-j-modra.workers.dev';
+function wApi(body){if(!wWorker)return Promise.reject(new Error('Lookup not set up'));return fetch(wWorker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:PW,household:HH,...body})}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j;});}
 const GMAP={Comedy:'comedy',Drama:'drama',Thriller:'thriller',Crime:'thriller',Mystery:'thriller',Horror:'horror',Action:'action',Adventure:'action','Action & Adventure':'action','Science Fiction':'action','Sci-Fi & Fantasy':'action',War:'action',Documentary:'documentary',Animation:'comedy',Family:'comedy',Romance:'drama',Reality:'other'};
 const wGenre=gs=>{for(const g of gs||[])if(GMAP[g])return GMAP[g];return'other';};
 const PMAP=[['netflix','Netflix'],['disney','Disney+'],['stan','Stan'],['binge','Binge'],['paramount','Paramount+'],['hbo','HBO'],['max','HBO'],['apple','Apple TV+'],['prime','Prime'],['amazon','Prime']];
@@ -563,8 +570,8 @@ function editWatch(id){const it=live.watch[id];const w=it.want||{},rt=it.ratings
   <div style="font-size:13px;color:#6B7280;margin-top:4px">${(it.providers||[]).length?'📺 '+esc(it.providers.join(', ')):'Not streaming in Australia right now'}</div>
   ${it.trailer?`<a href="${esc(it.trailer)}" target="_blank" style="display:inline-block;margin-top:8px;font-size:14px;font-weight:600;color:#5B21B6">▶ Watch trailer</a>`:''}</div></div>
   ${it.plot?`<div class="wd-plot">${esc(it.plot)}</div>`:''}`:'';
-  const want=`<div class="wd-row"><span>Who wants to watch</span><span style="display:flex;gap:6px">${['scott','leigh'].map(u=>`<button class="wd-tog" style="${w[u]?`background:${UC[u]};color:#fff;border-color:${UC[u]}`:''}" onclick="dbSet('watch/${id}/want/${u}',${w[u]?'null':'true'});setTimeout(()=>editWatch('${id}'),150)">${UN[u]}</button>`).join('')}</span></div>`;
-  const stars=(it.status==='watched')?['scott','leigh'].map(u=>`<div class="wd-row"><span>${UN[u]}'s rating</span><span class="wd-stars">${[1,2,3,4,5].map(n=>`<button class="${(rt[u]||0)>=n?'on':''}" ${u===me?`onclick="dbSet('watch/${id}/ratings/${me}',${rt[u]===n?'null':n});setTimeout(()=>editWatch('${id}'),150)"`:'style="pointer-events:none"'}>★</button>`).join('')}</span></div>`).join(''):'';
+  const want=`<div class="wd-row"><span>Who wants to watch</span><span style="display:flex;gap:6px">${MEMBERS.map(u=>`<button class="wd-tog" style="${w[u]?`background:${UC[u]};color:#fff;border-color:${UC[u]}`:''}" onclick="dbSet('watch/${id}/want/${u}',${w[u]?'null':'true'});setTimeout(()=>editWatch('${id}'),150)">${UN[u]}</button>`).join('')}</span></div>`;
+  const stars=(it.status==='watched')?MEMBERS.map(u=>`<div class="wd-row"><span>${UN[u]}'s rating</span><span class="wd-stars">${[1,2,3,4,5].map(n=>`<button class="${(rt[u]||0)>=n?'on':''}" ${u===me?`onclick="dbSet('watch/${id}/ratings/${me}',${rt[u]===n?'null':n});setTimeout(()=>editWatch('${id}'),150)"`:'style="pointer-events:none"'}>★</button>`).join('')}</span></div>`).join(''):'';
   openSheet(it.tmdbId?'':'Edit',`<div style="max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch">${info}${want}${stars}<div style="height:10px"></div>
   <input class="efield" id="ef-t" value="${esc(it.title)}" placeholder="Title"><select class="efield" id="ef-tp"><option value="tv"${it.type==='tv'?' selected':''}>TV show</option><option value="movie"${it.type==='movie'?' selected':''}>Movie</option></select><select class="efield" id="ef-g">${['comedy','drama','thriller','horror','action','documentary','other'].map(g=>`<option value="${g}"${it.genre===g?' selected':''}>${GLBL[g]}</option>`).join('')}</select><select class="efield" id="ef-p"><option value="">No platform</option>${['Netflix','Disney+','Stan','Binge','Paramount+','HBO','Apple TV+','Prime','Cinema','Other'].map(p=>`<option value="${p}"${it.platform===p?' selected':''}>${p}</option>`).join('')}</select><select class="efield" id="ef-s">${['towatch','watching','watched'].map(s=>`<option value="${s}"${(it.status||'towatch')===s?' selected':''}>${WLBL[s]}</option>`).join('')}</select></div>`,()=>{const t=document.getElementById('ef-t').value.trim();if(!t)return;dbSet(`watch/${id}/title`,t);dbSet(`watch/${id}/type`,document.getElementById('ef-tp').value);dbSet(`watch/${id}/genre`,document.getElementById('ef-g').value);dbSet(`watch/${id}/platform`,document.getElementById('ef-p').value);dbSet(`watch/${id}/status`,document.getElementById('ef-s').value);});setTimeout(()=>{if(document.activeElement)document.activeElement.blur();},200);}
 
@@ -614,24 +621,27 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='2.5',ALLSECS=['grocery','cook','watch','todo','shared'];let hiddenTabs={};
+const VER='3.0',ALLSECS=['grocery','cook','watch'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
   set('grocery',Object.values(live.grocery||{}).filter(i=>!i.checked).length);
   set('watch',0);}
-function openSettings(){const open=localStorage.getItem('listit_open')||'grocery';
+function openSettings(){const open=localStorage.getItem('li2_open')||'grocery';
   openSheet('Settings',`<div style="max-height:62vh;overflow-y:auto">
-  <div class="set-lbl">Who's using this phone</div><div class="set-row"><span>I am</span><span class="seg">${['scott','leigh'].map(u=>`<button class="${me===u?'on':''}" onclick="setMe('${u}')">${UN[u]}</button>`).join('')}</span></div>
-  <div class="set-lbl">Tabs (both phones)</div>${[['todo','Buy / Do'],['shared','Shared']].map(([k,l])=>`<div class="set-row"><span>${l}</span><span class="seg"><button class="${hiddenTabs[k]?'':'on'}" onclick="dbSet('settings/hidden/${k}',null);setTimeout(openSettings,200)">Show</button><button class="${hiddenTabs[k]?'on':''}" onclick="dbSet('settings/hidden/${k}',true);setTimeout(openSettings,200)">Hide</button></span></div>`).join('')}
-  <div class="set-lbl">This phone</div><div class="set-row"><span>Open on</span><span class="seg">${[['grocery','Shop'],['cook','Cook'],['watch','Watch']].map(([k,l])=>`<button class="${open===k?'on':''}" onclick="localStorage.setItem('listit_open','${k}');openSettings()">${l}</button>`).join('')}</span></div>
+  <div class="set-lbl">Who's using this phone</div><div class="set-row"><span>I am</span><span class="seg">${MEMBERS.map(u=>`<button class="${me===u?'on':''}" onclick="setMe('${u}')">${UN[u]}</button>`).join('')}</span></div>
+  <div class="set-lbl">This phone</div><div class="set-row"><span>Open on</span><span class="seg">${[['grocery','Shop'],['cook','Cook'],['watch','Watch']].map(([k,l])=>`<button class="${open===k?'on':''}" onclick="localStorage.setItem('li2_open','${k}');openSettings()">${l}</button>`).join('')}</span></div>
   <div class="set-lbl">Lookups</div><div class="set-row"><span>Recipe import &amp; Watch search</span><span id="set-imp" style="font-size:14px;color:#6B7280">Checking…</span></div>
+  <div class="set-lbl">Your household</div><div class="set-row"><span style="font-weight:700;color:#2433B0">${esc(HH||'')}</span><button class="wd-tog" onclick="shareCode()">Share code</button></div>
+  <div class="set-row"><span>Usage</span><span id="set-use" style="font-size:14px;color:#6B7280">Checking…</span></div>
+  <div class="set-row"><span>This phone</span><button class="wd-tog" onclick="leaveHH()">Leave household</button></div>
   <div class="set-lbl">App</div><div class="set-row"><span>Version ${VER}</span><button class="wd-tog" onclick="forceUpdate()">Check for update</button></div></div>`,null);
   document.getElementById('sheet-save').textContent='Done';
   setTimeout(()=>{if(document.activeElement)document.activeElement.blur();},150);
   const el=()=>document.getElementById('set-imp');
+  loadUsage();
   if(!wWorker){if(el())el().textContent='Not set up';}else wApi({watchSearch:'up'}).then(()=>{if(el())el().textContent='✅ Working';}).catch(e=>{if(el())el().textContent='⚠️ '+e.message;});}
-function setMe(u){me=u;localStorage.setItem('listit_user',u);document.getElementById('chip-dot').style.background=UC[me];document.getElementById('chip-name').textContent=UN[me];openSettings();}
+function setMe(u){me=u;localStorage.setItem('li2_user',u);document.getElementById('chip-dot').style.background=UC[me];document.getElementById('chip-name').textContent=UN[me];openSettings();}
 async function forceUpdate(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}location.reload();}
 
 // swipe down to close sheets
@@ -648,7 +658,47 @@ function wPickForUs(){const all=Object.entries(live.watch||{}).filter(([,it])=>(
   pool.sort((a,b)=>wScore(b[1])-wScore(a[1]));const top=pool.slice(0,Math.min(5,pool.length));
   const [id]=top[Math.floor(Math.random()*top.length)];editWatch(id);}
 
-try{hiddenTabs=JSON.parse(localStorage.getItem('listit_hidden')||'{}');ALLSECS.forEach(t=>{const b=document.getElementById('tb-'+t);if(b&&hiddenTabs[t])b.style.display='none';});SECS.length=0;ALLSECS.forEach(t=>{if(!hiddenTabs[t])SECS.push(t);});}catch(e){}
+try{hiddenTabs=JSON.parse(localStorage.getItem('li2_hidden')||'{"todo":true,"shared":true}');ALLSECS.forEach(t=>{const b=document.getElementById('tb-'+t);if(b&&hiddenTabs[t])b.style.display='none';});SECS.length=0;ALLSECS.forEach(t=>{if(!hiddenTabs[t])SECS.push(t);});}catch(e){}
+
+// ---------- households (each couple has its own private space) ----------
+const VEG=['apple','apricot','avocado','banana','basil','bean','beetroot','berry','bokchoy','broccoli','cabbage','capsicum','carrot','celery','cherry','chilli','chive','coconut','corn','cress','cucumber','date','dill','eggplant','endive','fennel','fig','garlic','ginger','grape','guava','kale','kiwi','kumquat','leek','lemon','lettuce','lime','lychee','mandarin','mango','melon','mint','mushroom','nectarine','okra','olive','onion','orange','papaya','parsley','parsnip','pea','peach','pear','pepper','persimmon','pineapple','plum','pomelo','potato','pumpkin','quince','radish','raisin','rhubarb','rocket','sage','shallot','spinach','sprout','squash','swede','tangelo','taro','thyme','tomato','turnip','walnut','yam','zucchini','almond','cashew','pecan','peanut','chestnut','pistachio','hazelnut','macadamia','sultana','currant','gooseberry','blueberry','raspberry','cranberry','boysenberry','mulberry','starfruit','dragonfruit','passionfruit','jackfruit','durian','rambutan','longan','feijoa','loquat','tamarind','plantain','cassava','jicama','kohlrabi','artichoke','asparagus','cauliflower','celeriac','chard','chickpea','lentil','edamame','sorrel','tarragon','oregano','rosemary','coriander','lemongrass','galangal','turmeric','wasabi','horseradish','nashi','pomegranate','cantaloupe','honeydew','watermelon','clementine','grapefruit','yuzu','bergamot','kiwano','sapote','soursop','salak','mangosteen','cherimoya','okra2'].filter(w=>!/\d/.test(w));
+function newCode(){const a=new Uint32Array(3);crypto.getRandomValues(a);const w=[...a].map(n=>VEG[n%VEG.length]);return new Set(w).size<3?newCode():w.join('-');}
+const normCode=c=>c.toLowerCase().trim().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'');
+let fbReadyP=null;
+function fbReady(){if(fbReadyP)return fbReadyP;fbReadyP=new Promise(res=>{const go=()=>{if(typeof firebase==='undefined')return setTimeout(go,500);if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CFG);const un=firebase.auth().onAuthStateChanged(u=>{if(u){un();res(firebase.database());}else firebase.auth().signInAnonymously().catch(()=>{});});};go();});return fbReadyP;}
+function gate(html){let g=document.getElementById('hh-gate');if(!g){g=document.createElement('div');g.id='hh-gate';g.style.cssText='position:fixed;inset:0;z-index:400;background:linear-gradient(160deg,#2433B0,#5B21B6);display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,sans-serif';document.body.appendChild(g);}
+  g.innerHTML=`<div style="background:#fff;border-radius:22px;padding:24px 20px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.25)">${html}</div>`;}
+const GBTN='width:100%;padding:15px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer;margin-top:10px';
+const GIN='width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid #DDE0EC;font-size:17px;margin-top:8px;box-sizing:border-box';
+function showHHGate(){gate(`<div style="font-size:26px;font-weight:800;color:#1A1E5C">List It</div><div style="color:#6B7280;margin:6px 0 16px;line-height:1.4">Shared shopping, recipes and watchlist for the two of you.</div>
+  <button style="${GBTN};background:#2433B0;color:#fff" onclick="gateStart()">Start a household</button>
+  <button style="${GBTN};background:#EEF0FA;color:#2433B0" onclick="gateJoin()">Join with a code</button>`);}
+function gateStart(){gate(`<div style="font-size:21px;font-weight:800;color:#1A1E5C">Your first names</div>
+  <input id="g-a" style="${GIN}" placeholder="Your name" autocomplete="given-name"><input id="g-b" style="${GIN}" placeholder="Your partner's name">
+  <button style="${GBTN};background:#2433B0;color:#fff" onclick="gateCreate()">Create</button><button style="${GBTN};background:none;color:#6B7280" onclick="showHHGate()">Back</button>`);setTimeout(()=>document.getElementById('g-a').focus(),100);}
+async function gateCreate(){const a=document.getElementById('g-a').value.trim(),b=document.getElementById('g-b').value.trim();if(!a||!b)return;
+  const key=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'')||'p';let ka=key(a),kb=key(b);if(kb===ka)kb+='2';
+  gate('<div style="text-align:center;color:#6B7280;padding:20px">Creating…</div>');
+  const d=await fbReady();let code;for(let i=0;i<5;i++){code=newCode();const ex=await d.ref('households/'+code+'/meta').once('value');if(!ex.exists())break;}
+  const members={[ka]:{name:a,order:0},[kb]:{name:b,order:1}};
+  await d.ref('households/'+code+'/meta').set({members,created:Date.now()});
+  saveHH(code,members,ka);gateShowCode(code,b);}
+function gateShowCode(code,partner){gate(`<div style="font-size:21px;font-weight:800;color:#1A1E5C">You're set up 🎉</div>
+  <div style="color:#6B7280;margin:6px 0 12px;line-height:1.4">Send ${esc(partner)} this code so they can join:</div>
+  <div style="font-size:24px;font-weight:800;color:#2433B0;background:#EEF0FA;border-radius:14px;padding:16px;text-align:center;letter-spacing:.3px">${esc(code)}</div>
+  <button style="${GBTN};background:#2433B0;color:#fff" onclick="shareCode()">Send to ${esc(partner)}</button>
+  <button style="${GBTN};background:#EEF0FA;color:#2433B0" onclick="enterApp()">Open List It</button>`);}
+function shareCode(){const t=`Join our List It: ${location.origin+location.pathname}\nOur code: ${HH}`;if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(t);alert('Copied — paste it in a message.');}}
+function gateJoin(){gate(`<div style="font-size:21px;font-weight:800;color:#1A1E5C">Enter your code</div><div style="color:#6B7280;margin-top:6px">Three fruit or veg, e.g. mango-leek-fig</div>
+  <input id="g-c" style="${GIN}" placeholder="mango-leek-fig" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter')gateCheck()"><div id="g-err" style="color:#E0355A;font-size:14px;margin-top:8px;display:none">Couldn't find that code — check the spelling</div>
+  <button style="${GBTN};background:#2433B0;color:#fff" onclick="gateCheck()">Next</button><button style="${GBTN};background:none;color:#6B7280" onclick="showHHGate()">Back</button>`);setTimeout(()=>document.getElementById('g-c').focus(),100);}
+async function gateCheck(){const code=normCode(document.getElementById('g-c').value);if(!code)return;const d=await fbReady();
+  const m=(await d.ref('households/'+code+'/meta').once('value')).val();if(!m||!m.members){document.getElementById('g-err').style.display='block';return;}
+  setMembers(m.members);gate(`<div style="font-size:21px;font-weight:800;color:#1A1E5C">Who are you?</div>${MEMBERS.map((k,i)=>`<button style="${GBTN};background:${COLS[i]};color:#fff" onclick='saveHH(${JSON.stringify(code)},${JSON.stringify(m.members)},${JSON.stringify(k)});enterApp()'>I'm ${esc(m.members[k].name)}</button>`).join('')}`);}
+function saveHH(code,members,who){HH=code;me=who;setMembers(members);localStorage.setItem('li2_hh',code);localStorage.setItem('li2_user',who);localStorage.setItem('li2_members',JSON.stringify(members));}
+function enterApp(){const g=document.getElementById('hh-gate');if(g)g.remove();initFirebase(FIREBASE_CFG);}
+function leaveHH(){if(!confirm('Leave this household on this phone? Your lists stay saved — you can rejoin with the code.'))return;['li2_hh','li2_user','li2_members','li2_cache','li2_outbox'].forEach(k=>localStorage.removeItem(k));location.reload();}
+async function loadUsage(){const el=document.getElementById('set-use');if(!el)return;try{const j=await wApi({usage:true});el.textContent=j.importLimit?`${j.imports} of ${j.importLimit} recipe imports this month`:'Not tracked yet';}catch(e){el.textContent='—';}}
 </script>
 </body>
 </html>

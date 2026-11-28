@@ -1,4 +1,4 @@
-const CACHE='listit-v10';
+const CACHE='li2-v1';
 const FB=['https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js','https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js'];
 
 self.addEventListener('install',e=>{
@@ -7,7 +7,7 @@ self.addEventListener('install',e=>{
 });
 
 self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('listit')).map(k=>caches.delete(k)))));
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('li2')).map(k=>caches.delete(k)))));
   self.clients.claim();
 });
 

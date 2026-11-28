@@ -1,6 +1,6 @@
-const CACHE='cookit-v7';
+const CACHE='ci2-v1';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','icon.png'])));self.skipWaiting();});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))));self.clients.claim();});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x.startsWith('ci2')).map(x=>caches.delete(x)))));self.clients.claim();});
 self.addEventListener('fetch',e=>{
   if(!e.request.url.startsWith(self.location.origin)||e.request.method!=='GET')return;
   // network first so updates show straight away; cache when offline
