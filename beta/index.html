@@ -621,7 +621,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='2.5',ALLSECS=['grocery','cook','watch'];let hiddenTabs={};
+const VER='3.1',ALLSECS=['grocery','cook','watch'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -632,6 +632,7 @@ function openSettings(){const open=localStorage.getItem('li2_open')||'grocery';
   <div class="set-lbl">Who's using this phone</div><div class="set-row"><span>I am</span><span class="seg">${MEMBERS.map(u=>`<button class="${me===u?'on':''}" onclick="setMe('${u}')">${UN[u]}</button>`).join('')}</span></div>
   <div class="set-lbl">This phone</div><div class="set-row"><span>Open on</span><span class="seg">${[['grocery','Shop'],['cook','Cook'],['watch','Watch']].map(([k,l])=>`<button class="${open===k?'on':''}" onclick="localStorage.setItem('li2_open','${k}');openSettings()">${l}</button>`).join('')}</span></div>
   <div class="set-lbl">Lookups</div><div class="set-row"><span>Recipe import &amp; Watch search</span><span id="set-imp" style="font-size:14px;color:#6B7280">Checking…</span></div>
+  <div class="set-row" style="cursor:pointer" onclick="openTips()"><span>✨ Cool features</span><span style="color:#9CA3AF;font-size:20px">›</span></div>
   <div class="set-lbl">Your household</div><div class="set-row"><span style="font-weight:700;color:#2433B0">${esc(HH||'')}</span><button class="wd-tog" onclick="shareCode()">Share code</button></div>
   <div class="set-row"><span>Usage</span><span id="set-use" style="font-size:14px;color:#6B7280">Checking…</span></div>
   <div class="set-row"><span>This phone</span><button class="wd-tog" onclick="leaveHH()">Leave household</button></div>
@@ -699,6 +700,40 @@ function saveHH(code,members,who){HH=code;me=who;setMembers(members);localStorag
 function enterApp(){const g=document.getElementById('hh-gate');if(g)g.remove();initFirebase(FIREBASE_CFG);}
 function leaveHH(){if(!confirm('Leave this household on this phone? Your lists stay saved — you can rejoin with the code.'))return;['li2_hh','li2_user','li2_members','li2_cache','li2_outbox'].forEach(k=>localStorage.removeItem(k));location.reload();}
 async function loadUsage(){const el=document.getElementById('set-use');if(!el)return;try{const j=await wApi({usage:true});el.textContent=j.importLimit?`${j.imports} of ${j.importLimit} recipe imports this month`:'Not tracked yet';}catch(e){el.textContent='—';}}
+
+// ---------- Cool features (how-to) ----------
+const TIPS=[
+ ['🛒','Shop',[
+  ['⭐','Favourites','Tap the star on anything you buy often. It appears as a one-tap chip above the list next time.'],
+  ['🥦','Sorted by aisle','Items group themselves into Fruit &amp; Veg, Meat &amp; Dairy and Other.'],
+  ['🎨','Who added it','The coloured line shows who added an item, and switches to whoever ticked it off.'],
+  ['📶','Works with no signal','Tick things off in the shop with no reception; it syncs when you’re back online.'],
+ ]],
+ ['🍳','Cook',[
+  ['🔗','Import any recipe','Tap + then paste a link, scan a cookbook page or screenshot, or paste the recipe text. It tidies it into metric, Aussie ingredient names and steps.'],
+  ['📱','Cook mode','Big swipeable steps, the screen stays on, and tap any “10 minutes” to start a timer.'],
+  ['➗','Scale it','Change the serves and every amount and the calories update.'],
+  ['🧾','To the shopping list','Tap Shopping, untick what you already have, and the rest lands in Shop with amounts — doubled-up items combine.'],
+  ['🔥','Calories','Tap “Estimate calories” when editing for a per-serve figure.'],
+  ['📸','Your own photo','Tap the photo (or finish cook mode) to add a pic of how yours turned out. Rate it and log when you cooked it.'],
+ ]],
+ ['🎬','Watch',[
+  ['🔎','Search as you type','Start typing a show or movie and pick it — poster, genre and scores fill in for you. You get a preview before it’s added.'],
+  ['🍅','Scores','Rotten Tomatoes (movies) and IMDb ratings on every card. Sort by Best rated.'],
+  ['📺','Where to watch','See which Australian streaming services have it, plus the trailer — tap any card.'],
+  ['🎲','Pick for us','Can’t decide? It picks a top-rated one you both want to watch.'],
+  ['💞','We both want','Mark who wants to watch something, then filter to the ones you both do.'],
+  ['⭐','Rate it','Once it’s watched, you each give it stars.'],
+  ['🔁','Fill in old ones','“Look up N without info” adds posters and scores to anything added the quick way.'],
+ ]],
+ ['⚙︎','Handy',[
+  ['🏠','Open on your favourite tab','Settings → Open on: Shop, Cook or Watch.'],
+  ['📲','Add to home screen','iPhone: Safari → Share → Add to Home Screen. Android: Chrome → ⋮ → Add to Home screen / Install app.'],
+  ['✨','Updates itself','New features arrive automatically — you’ll see “Updated”.'],
+ ]],
+];
+function openTips(){openSheet('Cool features',`<div style="max-height:64vh;overflow-y:auto;-webkit-overflow-scrolling:touch">${TIPS.map(([ic,t,items])=>`<div class="set-lbl" style="margin-top:16px">${ic} ${t}</div>${items.map(([e,h,d])=>`<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #F0F1F6"><div style="font-size:22px;width:28px;text-align:center;flex:none">${e}</div><div><div style="font-weight:700;color:#1A1E5C;font-size:15px">${h}</div><div style="font-size:14px;color:#4B5563;line-height:1.4;margin-top:2px">${d}</div></div></div>`).join('')}`).join('')}</div>`,null);
+  document.getElementById('sheet-save').textContent='Done';setTimeout(()=>{if(document.activeElement)document.activeElement.blur();},150);}
 </script>
 </body>
 </html>
