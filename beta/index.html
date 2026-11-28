@@ -431,7 +431,7 @@ function setupListeners(){
 
   db.ref('.info/connected').on('value',x=>{if(x.val())flushOutbox();});
   db.ref('meta/members').on('value',x=>{const m=x.val();if(m){setMembers(m);localStorage.setItem('li2_members',JSON.stringify(m));}});
-  db.ref('settings/hidden').on('value',x=>{hiddenTabs=x.val()||{};try{localStorage.setItem('li2_hidden',JSON.stringify(hiddenTabs));}catch(e){}applyHidden();});
+  db.ref('settings/hidden').on('value',x=>{hiddenTabs=x.val()||{todo:true,shared:true};try{localStorage.setItem('li2_hidden',JSON.stringify(hiddenTabs));}catch(e){}applyHidden();});
   ['grocery','watch','todo','shared'].forEach(s=>{
     db.ref(s).on('value',snap=>{
       live[s]=snap.val()||{};
@@ -629,7 +629,7 @@ function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);
 function openSettings(){const open=localStorage.getItem('li2_open')||'grocery';
   openSheet('Settings',`<div style="max-height:62vh;overflow-y:auto">
   <div class="set-lbl">Who's using this phone</div><div class="set-row"><span>I am</span><span class="seg">${MEMBERS.map(u=>`<button class="${me===u?'on':''}" onclick="setMe('${u}')">${UN[u]}</button>`).join('')}</span></div>
-  <div class="set-lbl">Tabs (both phones)</div>${[['todo','Buy / Do'],['shared','Shared']].map(([k,l])=>`<div class="set-row"><span>${l}</span><span class="seg"><button class="${hiddenTabs[k]?'':'on'}" onclick="dbSet('settings/hidden/${k}',null);setTimeout(openSettings,200)">Show</button><button class="${hiddenTabs[k]?'on':''}" onclick="dbSet('settings/hidden/${k}',true);setTimeout(openSettings,200)">Hide</button></span></div>`).join('')}
+  <div class="set-lbl">Tabs (both phones)</div>${[['todo','Buy / Do'],['shared','Shared']].map(([k,l])=>`<div class="set-row"><span>${l}</span><span class="seg"><button class="${hiddenTabs[k]?'':'on'}" onclick="dbSet('settings/hidden/${k}',false);setTimeout(openSettings,200)">Show</button><button class="${hiddenTabs[k]?'on':''}" onclick="dbSet('settings/hidden/${k}',true);setTimeout(openSettings,200)">Hide</button></span></div>`).join('')}
   <div class="set-lbl">This phone</div><div class="set-row"><span>Open on</span><span class="seg">${[['grocery','Shop'],['cook','Cook'],['watch','Watch']].map(([k,l])=>`<button class="${open===k?'on':''}" onclick="localStorage.setItem('li2_open','${k}');openSettings()">${l}</button>`).join('')}</span></div>
   <div class="set-lbl">Lookups</div><div class="set-row"><span>Recipe import &amp; Watch search</span><span id="set-imp" style="font-size:14px;color:#6B7280">Checking…</span></div>
   <div class="set-lbl">Your household</div><div class="set-row"><span style="font-weight:700;color:#2433B0">${esc(HH||'')}</span><button class="wd-tog" onclick="shareCode()">Share code</button></div>
@@ -658,7 +658,7 @@ function wPickForUs(){const all=Object.entries(live.watch||{}).filter(([,it])=>(
   pool.sort((a,b)=>wScore(b[1])-wScore(a[1]));const top=pool.slice(0,Math.min(5,pool.length));
   const [id]=top[Math.floor(Math.random()*top.length)];editWatch(id);}
 
-try{hiddenTabs=JSON.parse(localStorage.getItem('li2_hidden')||'{}');ALLSECS.forEach(t=>{const b=document.getElementById('tb-'+t);if(b&&hiddenTabs[t])b.style.display='none';});SECS.length=0;ALLSECS.forEach(t=>{if(!hiddenTabs[t])SECS.push(t);});}catch(e){}
+try{hiddenTabs=JSON.parse(localStorage.getItem('li2_hidden')||'{"todo":true,"shared":true}');ALLSECS.forEach(t=>{const b=document.getElementById('tb-'+t);if(b&&hiddenTabs[t])b.style.display='none';});SECS.length=0;ALLSECS.forEach(t=>{if(!hiddenTabs[t])SECS.push(t);});}catch(e){}
 
 // ---------- households (each couple has its own private space) ----------
 const VEG=['apple','apricot','avocado','banana','basil','bean','beetroot','berry','bokchoy','broccoli','cabbage','capsicum','carrot','celery','cherry','chilli','chive','coconut','corn','cress','cucumber','date','dill','eggplant','endive','fennel','fig','garlic','ginger','grape','guava','kale','kiwi','kumquat','leek','lemon','lettuce','lime','lychee','mandarin','mango','melon','mint','mushroom','nectarine','okra','olive','onion','orange','papaya','parsley','parsnip','pea','peach','pear','pepper','persimmon','pineapple','plum','pomelo','potato','pumpkin','quince','radish','raisin','rhubarb','rocket','sage','shallot','spinach','sprout','squash','swede','tangelo','taro','thyme','tomato','turnip','walnut','yam','zucchini','almond','cashew','pecan','peanut','chestnut','pistachio','hazelnut','macadamia','sultana','currant','gooseberry','blueberry','raspberry','cranberry','boysenberry','mulberry','starfruit','dragonfruit','passionfruit','jackfruit','durian','rambutan','longan','feijoa','loquat','tamarind','plantain','cassava','jicama','kohlrabi','artichoke','asparagus','cauliflower','celeriac','chard','chickpea','lentil','edamame','sorrel','tarragon','oregano','rosemary','coriander','lemongrass','galangal','turmeric','wasabi','horseradish','nashi','pomegranate','cantaloupe','honeydew','watermelon','clementine','grapefruit','yuzu','bergamot','kiwano','sapote','soursop','salak','mangosteen','cherimoya','okra2'].filter(w=>!/\d/.test(w));
