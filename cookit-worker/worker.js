@@ -90,6 +90,35 @@ async function watchDetail(env, id, type) {
   };
 }
 
+
+// ---- Per-household monthly limits (stops a big bill if someone imports a whole website) ----
+const LIMITS = { imports: 30, estimates: 100 };   // per household per month (Scott can override in KV: limit:<code>)
+const DAILY_ALL = 150;                            // safety net across everyone per day
+const DB = 'https://list-it-42be0-default-rtdb.firebaseio.com';
+async function householdExists(code) {
+  if (!/^[a-z]+(-[a-z]+){2}$/.test(code || '')) return false;
+  const r = await fetch(`${DB}/households/${code}/meta/created.json`);
+  return r.ok && (await r.text()) !== 'null';
+}
+const month = () => new Date().toISOString().slice(0, 7);
+async function usage(env, hh) {
+  const kv = env.USAGE; if (!kv) return null;
+  const u = JSON.parse((await kv.get(`use:${hh}:${month()}`)) || '{"imports":0,"estimates":0}');
+  const o = JSON.parse((await kv.get(`limit:${hh}`)) || '{}');
+  return { u, lim: { ...LIMITS, ...o } };
+}
+async function charge(env, hh, kind) {
+  const kv = env.USAGE; if (!kv) return; // limits switch on once the USAGE store is connected
+  const x = await usage(env, hh);
+  if (x.u[kind] >= x.lim[kind]) throw new Error(`You've used this month's ${x.lim[kind]} ${kind === 'imports' ? 'recipe imports' : 'calorie estimates'} — it resets on the 1st.`);
+  const dayKey = `day:${new Date().toISOString().slice(0, 10)}`;
+  const day = parseInt((await kv.get(dayKey)) || '0');
+  if (day >= DAILY_ALL) throw new Error('Imports are paused for today — try again tomorrow.');
+  x.u[kind] = (x.u[kind] || 0) + 1;
+  await kv.put(`use:${hh}:${month()}`, JSON.stringify(x.u), { expirationTtl: 60 * 60 * 24 * 100 });
+  await kv.put(dayKey, String(day + 1), { expirationTtl: 60 * 60 * 48 });
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -97,9 +126,14 @@ export default {
     try {
       const b = await req.json();
       if (b.code !== APP_CODE) return json({ error: 'Wrong code' }, 403);
+      // New multi-household app sends its household code; the old app doesn't (allowed until everyone moves over)
+      const hh = b.household || '';
+      if (hh && !(await householdExists(hh))) return json({ error: 'Unknown household' }, 403);
+      if (b.usage) { const x = hh ? await usage(env, hh) : null; return json(x ? { imports: x.u.imports || 0, importLimit: x.lim.imports, estimates: x.u.estimates || 0, estimateLimit: x.lim.estimates } : {}); }
 
       if (b.watchSearch) return json({ results: await watchSearch(env, b.watchSearch) });
       if (b.watchDetail) return json(await watchDetail(env, b.watchDetail.id, b.watchDetail.type));
+      if (hh && (b.estimate || b.url || b.image)) await charge(env, hh, b.estimate ? 'estimates' : 'imports');
       if (b.estimate) {
         const out = await claude(env, `Estimate calories per serving for this recipe serving ${b.estimate.servings}. Ingredients:\n${b.estimate.ingredients.join('\n')}\nReturn ONLY JSON: {"calsPerServing":number}`);
         return json({ calsPerServing: Math.round(out.calsPerServing) });
