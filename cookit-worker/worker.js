@@ -115,7 +115,7 @@ async function charge(env, hh, kind) {
   const day = parseInt((await kv.get(dayKey)) || '0');
   if (day >= DAILY_ALL) throw new Error('Imports are paused for today — try again tomorrow.');
   x.u[kind] = (x.u[kind] || 0) + 1;
-  await kv.put(`use:${hh}:${month()}`, JSON.stringify(x.u), { expirationTtl: 60 * 60 * 24 * 100 });
+  await kv.put(`use:${hh}:${month()}`, JSON.stringify(x.u), { expirationTtl: 60 * 60 * 24 * 800 });
   await kv.put(dayKey, String(day + 1), { expirationTtl: 60 * 60 * 48 });
 }
 
