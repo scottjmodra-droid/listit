@@ -201,6 +201,7 @@ button,input,select,textarea{font-family:inherit}
 .fav-chip:active{opacity:0.8;transform:scale(0.97)}
 .fav-btn{background:none;border:none;font-size:16px;cursor:pointer;padding:2px;line-height:1;flex-shrink:0;opacity:0.2}
 .fav-btn.on{opacity:1}
+#tb-todo,#tb-shared,#sv-todo,#sv-shared{display:none!important}
 </style>
 </head>
 <body>
@@ -620,7 +621,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='2.5',ALLSECS=['grocery','cook','watch','todo','shared'];let hiddenTabs={};
+const VER='2.5',ALLSECS=['grocery','cook','watch'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -629,7 +630,6 @@ function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);
 function openSettings(){const open=localStorage.getItem('li2_open')||'grocery';
   openSheet('Settings',`<div style="max-height:62vh;overflow-y:auto">
   <div class="set-lbl">Who's using this phone</div><div class="set-row"><span>I am</span><span class="seg">${MEMBERS.map(u=>`<button class="${me===u?'on':''}" onclick="setMe('${u}')">${UN[u]}</button>`).join('')}</span></div>
-  <div class="set-lbl">Tabs (both phones)</div>${[['todo','Buy / Do'],['shared','Shared']].map(([k,l])=>`<div class="set-row"><span>${l}</span><span class="seg"><button class="${hiddenTabs[k]?'':'on'}" onclick="dbSet('settings/hidden/${k}',false);setTimeout(openSettings,200)">Show</button><button class="${hiddenTabs[k]?'on':''}" onclick="dbSet('settings/hidden/${k}',true);setTimeout(openSettings,200)">Hide</button></span></div>`).join('')}
   <div class="set-lbl">This phone</div><div class="set-row"><span>Open on</span><span class="seg">${[['grocery','Shop'],['cook','Cook'],['watch','Watch']].map(([k,l])=>`<button class="${open===k?'on':''}" onclick="localStorage.setItem('li2_open','${k}');openSettings()">${l}</button>`).join('')}</span></div>
   <div class="set-lbl">Lookups</div><div class="set-row"><span>Recipe import &amp; Watch search</span><span id="set-imp" style="font-size:14px;color:#6B7280">Checking…</span></div>
   <div class="set-lbl">Your household</div><div class="set-row"><span style="font-weight:700;color:#2433B0">${esc(HH||'')}</span><button class="wd-tog" onclick="shareCode()">Share code</button></div>
