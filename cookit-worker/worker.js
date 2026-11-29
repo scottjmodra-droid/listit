@@ -129,6 +129,26 @@ export default {
       // New multi-household app sends its household code; the old app doesn't (allowed until everyone moves over)
       const hh = b.household || '';
       if (hh && !(await householdExists(hh))) return json({ error: 'Unknown household' }, 403);
+      const ADMIN_HH = 'clementine-cashew-lettuce';
+      if (hh && env.USAGE && (await env.USAGE.get(`blocked:${hh}`))) return json({ error: 'This household has been closed.' }, 403);
+      // Weekly backup sent by the app (photos excluded); keeps the last ~5 weeks
+      if (b.backup && hh && env.USAGE) {
+        const s = JSON.stringify(b.backup);
+        if (s.length > 5000000) return json({ error: 'Backup too large' }, 413);
+        await env.USAGE.put(`backup:${hh}:${new Date().toISOString().slice(0, 10)}`, s, { expirationTtl: 60 * 60 * 24 * 36 });
+        return json({ ok: true });
+      }
+      // Scott's admin view: every household's names and monthly usage
+      if (b.admin && hh === ADMIN_HH && env.USAGE) {
+        if (b.block !== undefined && b.target) { if (b.block) await env.USAGE.put(`blocked:${b.target}`, '1'); else await env.USAGE.delete(`blocked:${b.target}`); }
+        const rows = {};
+        const row = code => (rows[code] = rows[code] || { code, months: {} });
+        for (const k of (await env.USAGE.list({ prefix: 'use:' })).keys) { const [, code, m] = k.name.split(':'); row(code).months[m] = JSON.parse((await env.USAGE.get(k.name)) || '{}'); }
+        for (const k of (await env.USAGE.list({ prefix: 'backup:' })).keys) { const [, code, d] = k.name.split(':'); const r = row(code); if (!r.lastBackup || d > r.lastBackup) r.lastBackup = d; }
+        for (const k of (await env.USAGE.list({ prefix: 'blocked:' })).keys) row(k.name.slice(8)).blocked = true;
+        await Promise.all(Object.values(rows).map(async r => { try { const m = await (await fetch(`${DB}/households/${r.code}/meta/members.json`)).json(); r.names = Object.values(m || {}).map(x => x.name); } catch (e) {} }));
+        return json({ households: Object.values(rows) });
+      }
       if (b.usage) { const x = hh ? await usage(env, hh) : null; return json(x ? { imports: x.u.imports || 0, importLimit: x.lim.imports, estimates: x.u.estimates || 0, estimateLimit: x.lim.estimates } : {}); }
 
       if (b.watchSearch) return json({ results: await watchSearch(env, b.watchSearch) });
