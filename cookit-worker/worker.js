@@ -32,7 +32,7 @@ async function claude(env, content) {
 
 async function pageText(url) {
   const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } });
-  if (!r.ok) throw new Error('Site returned ' + r.status);
+  if (!r.ok) throw new Error(r.status === 403 || r.status === 401 || r.status === 429 ? 'BLOCKED' : 'Site returned ' + r.status);
   const html = await r.text();
   const og = (html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i) || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image/i) || [])[1] || '';
   // Most recipe sites include structured recipe data. Only trust it if it actually has the ingredients.
@@ -107,13 +107,14 @@ async function usage(env, hh) {
   const o = JSON.parse((await kv.get(`limit:${hh}`)) || '{}');
   return { u, lim: { ...LIMITS, ...o } };
 }
-async function charge(env, hh, kind) {
+async function charge(env, hh, kind, onlyCheck) {
   const kv = env.USAGE; if (!kv) return; // limits switch on once the USAGE store is connected
   const x = await usage(env, hh);
   if (x.u[kind] >= x.lim[kind]) throw new Error(`You've used this month's ${x.lim[kind]} ${kind === 'imports' ? 'recipe imports' : 'calorie estimates'} — it resets on the 1st.`);
   const dayKey = `day:${new Date().toISOString().slice(0, 10)}`;
   const day = parseInt((await kv.get(dayKey)) || '0');
   if (day >= DAILY_ALL) throw new Error('Imports are paused for today — try again tomorrow.');
+  if (onlyCheck) return;
   x.u[kind] = (x.u[kind] || 0) + 1;
   await kv.put(`use:${hh}:${month()}`, JSON.stringify(x.u), { expirationTtl: 60 * 60 * 24 * 800 });
   await kv.put(dayKey, String(day + 1), { expirationTtl: 60 * 60 * 48 });
@@ -153,10 +154,12 @@ export default {
 
       if (b.watchSearch) return json({ results: await watchSearch(env, b.watchSearch) });
       if (b.watchDetail) return json(await watchDetail(env, b.watchDetail.id, b.watchDetail.type));
-      if (hh && (b.estimate || b.url || b.image)) await charge(env, hh, b.estimate ? 'estimates' : 'imports');
+      // Check the limit first, but only count it once a recipe actually comes back
+      if (hh && (b.estimate || b.url || b.image)) await charge(env, hh, b.estimate ? 'estimates' : 'imports', true);
+      const done = async res => { if (hh) await charge(env, hh, b.estimate ? 'estimates' : 'imports'); return json(res); };
       if (b.estimate) {
         const out = await claude(env, `Estimate calories per serving for this recipe serving ${b.estimate.servings}. Ingredients:\n${b.estimate.ingredients.join('\n')}\nReturn ONLY JSON: {"calsPerServing":number}`);
-        return json({ calsPerServing: Math.round(out.calsPerServing) });
+        return done({ calsPerServing: Math.round(out.calsPerServing) });
       }
       if (b.url) {
         const { og, text } = await pageText(b.url);
@@ -178,12 +181,12 @@ export default {
             }
           } catch (e) {}
         }
-        return json(out);
+        return done(out);
       }
       if (b.image) {
         const [, type, data] = b.image.match(/^data:(image\/\w+);base64,(.*)$/) || [];
         if (!data) return json({ error: 'Bad image' }, 400);
-        return json(await claude(env, [
+        return done(await claude(env, [
           { type: 'image', source: { type: 'base64', media_type: type, data } },
           { type: 'text', text: `Read the recipe in this photo (could be a cookbook page, screenshot or handwritten card).
 Also include "dishBox": if the image contains a photo of the finished dish, its position as [left, top, right, bottom] fractions of the image width/height (0 to 1); otherwise null.\n${RULES}` },

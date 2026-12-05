@@ -319,7 +319,13 @@ async function runImport(body){
     else if(j.imageUrl&&/^https:/.test(j.imageUrl))photo=j.imageUrl;
     openEdit(null,{photo,photoFrom:photo?'import':'',title:j.title,servings:j.servings,cals:j.calsPerServing,tags:j.tags||[],ingredients:(j.ingredients||[]).map(parseIng).filter(Boolean),steps:j.steps||[],notes:j.notes||'',link:body.url||''});
     toast('Check it over, then Save');
-  }catch(e){closeSheet();toast('Import failed: '+e.message,4000);}
+  }catch(e){
+    if(e.message==='BLOCKED'){sheet(`<h3>This website doesn't allow imports</h3><div class="hint" style="font-size:16px;line-height:1.45;margin-bottom:14px">Some sites (like taste.com.au) block apps from reading them. Grab the recipe another way:</div>
+      <button class="opt" onclick="$('scanin2').click()"><span>📸</span><div>Scan a screenshot<small>Screenshot the recipe, then pick it here</small></div></button>
+      <button class="opt" onclick="pasteText()"><span>📋</span><div>Paste the text<small>Copy the ingredients and method from the page</small></div></button>
+      <button class="sec" style="width:100%;margin-top:6px" onclick="closeSheet()">Cancel</button>
+      <input type="file" id="scanin2" accept="image/*" class="hide" onchange="importPhoto(this)">`);return;}
+    closeSheet();toast('Import failed: '+e.message,4000);}
 }
 function pasteText(){
   sheet(`<h3>Paste recipe text</h3><textarea class="in" id="raw" style="min-height:260px" placeholder="Paste the whole recipe — title, ingredients and method"></textarea>
