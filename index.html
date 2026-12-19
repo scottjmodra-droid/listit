@@ -671,7 +671,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.9',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
+const VER='3.10',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -723,7 +723,9 @@ function xWant(p){return Math.max(1,+(p&&p.want)||1);}
 function xGiftOf(pid){const p=(live.xpeople||{})[pid];const gs=xGiftsOf(pid);return gs.length>=xWant(p)?gs:null;}
 function xWho(w){if(!w||w==='both')return '';return `<span class="x-who" style="background:${UC[w]||'#9CA3AF'}">${esc(UN[w]||w)}</span>`;}
 function xAv(p){return p.kid?'🧒':/&/.test(p.name||'')?'👫':'🎅';}
-function rXmas(){const el=document.getElementById('xmas-view');if(!el)return;
+function xKidFix(){if(HH!=='clementine-cashew-lettuce'||localStorage.getItem('li2_xkid1'))return;const P=live.xpeople||{};if(!Object.keys(P).length)return;
+  const kids=['charlotte','finn','june','milo','hazel','cooper','d&j kids'];Object.entries(P).forEach(([id,p])=>{if(kids.includes((p.name||'').trim().toLowerCase())&&!p.kid)dbSet(`xpeople/${id}/kid`,true);});localStorage.setItem('li2_xkid1','1');}
+function rXmas(){const el=document.getElementById('xmas-view');if(!el)return;if(db)setTimeout(xKidFix,0);
   const P=Object.entries(live.xpeople||{}),G=Object.entries(live.xgifts||{});
   const need=[],done=[];P.forEach(([id,p])=>{const gs=xGiftsOf(id);(gs.length>=xWant(p)?done:need).push([id,p,gs]);});
   const byName=(a,b)=>(a[1].name||'').localeCompare(b[1].name||'');need.sort(byName);done.sort(byName);
@@ -757,11 +759,11 @@ function xMatch(pid){const p=live.xpeople[pid];if(!p)return;const stash=Object.e
   document.getElementById('sheet-save').textContent='Match';}
 function xAssign(gid,pid){dbSet(`xgifts/${gid}/to`,pid);closeSheet();}
 function xEditPerson(id){const p=live.xpeople[id];if(!p)return;const gs=xGiftsOf(id);
-  openSheet(p.name,`<textarea class="efield" id="xe-i" rows="3" placeholder="Gift ideas">${esc(p.ideas||'')}</textarea>
+  openSheet(p.name,`<div class="x-seg" style="margin:0 0 10px"><button class="${p.kid?'':'on'}" onclick="dbSet('xpeople/${id}/kid',false);closeSheet()">${/&/.test(p.name||'')?'👫':'🎅'} Adult</button><button class="${p.kid?'on':''}" onclick="dbSet('xpeople/${id}/kid',true);closeSheet()">🧒 Kid</button></div><textarea class="efield" id="xe-i" rows="3" placeholder="Gift ideas">${esc(p.ideas||'')}</textarea>
   ${gs.map(g=>`<div class="set-row"><span>🎁 ${esc(g.name)}</span><button class="wd-tog" onclick="dbSet('xgifts/${g.id}/to','');if(${xWant(p)}>1)dbSet('xpeople/${id}/want',${Math.max(1,xWant(p)-1)});closeSheet()">Unmatch</button></div>`).join('')}
   <button class="x-pick" style="margin-top:6px" onclick="${gs.length?`dbSet('xpeople/${id}/want',${gs.length+1});`:''}closeSheet();setTimeout(()=>xMatch('${id}'),250)">🎁 ${gs.length?'Add another gift':'Match a gift'}</button>
   <button class="x-pick new" onclick="if(confirm('Remove this person from the list?')){closeSheet();rm('xpeople','${id}')}">Remove person</button>`,()=>{
-    dbSet(`xpeople/${id}`,{...p,ideas:document.getElementById('xe-i').value.trim()});});}
+    dbSet(`xpeople/${id}`,{...live.xpeople[id],ideas:document.getElementById('xe-i').value.trim()});});}
 function xEditGift(id){const g=live.xgifts[id];if(!g)return;const P=Object.entries(live.xpeople||{}).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
   openSheet('Gift',`<input class="efield" id="xg-n" value="${esc(g.name)}" placeholder="Gift">
   <input class="efield" id="xg-c" type="number" inputmode="decimal" value="${g.cost||''}" placeholder="Cost ($)">
