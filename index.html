@@ -241,6 +241,11 @@ button,input,select,textarea{font-family:inherit}
 .x-pick{width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:2px solid #E8EAF0;background:#fff;font-size:15px;font-weight:700;color:#1A1E5C;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;gap:10px}
 .x-pick.on{border-color:#16A34A;background:#F0FDF4}
 .x-pick.new{border-style:dashed;color:#B91C1C}
+.x-all{background:#fff;border-radius:16px;margin:0 12px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+.x-row{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid #F3EDE8;font-size:15px;font-weight:700;color:#1A1E5C;cursor:pointer}
+.x-row:last-child{border-bottom:0}
+.x-to{color:#166534;font-size:14px;text-align:right}
+.x-un{color:#B91C1C;font-size:13px;font-weight:600}
 .x-empty{text-align:center;color:#9CA3AF;padding:14px;font-size:14px}
 </style>
 </head>
@@ -666,7 +671,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.7',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
+const VER='3.8',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -738,6 +743,8 @@ function rXmas(){const el=document.getElementById('xmas-view');if(!el)return;
     <div class="x-add"><input class="add-input" id="xg-in" placeholder="Add gifts (e.g. Olive oil x6, Candle)…" onkeydown="if(event.key==='Enter')xAddGift()"><button class="add-btn" style="background:#166534" onclick="xAddGift()">+</button></div>
     <div class="x-lbl g">✅ Sorted <span>${done.filter(mine).length}</span></div>
     ${done.filter(mine).map(card).join('')||'<div class="x-empty">Nobody matched yet</div>'}
+    <div class="x-lbl g">🎄 All gifts <span>${G.length}</span></div>
+    <div class="x-all">${G.sort((x,y)=>(x[1].name||'').localeCompare(y[1].name||'')).map(([id,g])=>{const to=g.to&&(live.xpeople||{})[g.to];return `<div class="x-row" onclick="xEditGift('${id}')"><span>🎁 ${esc(g.name)}${g.wrapped?' ✨':''}</span><span class="${to?'x-to':'x-un'}">${to?'→ '+esc(to.name):'Unmatched'}</span></div>`;}).join('')||'<div class="x-empty">No gifts yet</div>'}</div>
     <div style="height:40px"></div>`;}
 function xAddPerson(){const el=document.getElementById('xp-in');const ns=el.value.split(/[,\n]+/).map(x=>x.trim().replace(/\?$/,'').trim()).filter(Boolean);if(!ns.length)return;ns.forEach(n=>dbNew('xpeople',{name:n,kid:false,age:'',ideas:'',budget:0,want:1,buyer:'both',by:me,at:Date.now()}));el.value='';}
 function xAddGift(){const el=document.getElementById('xg-in');const ns=el.value.split(/[,\n]+/).map(x=>x.trim()).filter(Boolean);if(!ns.length)return;ns.forEach(n=>{const m=n.match(/^(.*?)\s*[x×]\s*(\d{1,2})$/i);const name=m?m[1].trim():n,c=m?Math.min(+m[2],20):1;for(let i=0;i<c;i++)dbNew('xgifts',{name,cost:0,to:'',wrapped:false,by:me,at:Date.now()+i});});el.value='';}
