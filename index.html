@@ -665,7 +665,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.4',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
+const VER='3.5',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -734,12 +734,12 @@ function rXmas(){const el=document.getElementById('xmas-view');if(!el)return;
     <div class="x-add"><input class="add-input" id="xp-in" placeholder="Add people (comma-separate for several)…" onkeydown="if(event.key==='Enter')xAddPerson()"><button class="add-btn" style="background:#B91C1C" onclick="xAddPerson()">+</button></div>
     <div class="x-lbl g">🎁 Gift stash, not matched yet <span>${stash.length}</span></div>
     <div class="x-stash">${stash.map(([id,g])=>`<div class="x-chip" onclick="xEditGift('${id}')">${esc(g.name)}${g.cost?`<small>${xMoney(g.cost)}</small>`:''}</div>`).join('')||'<div class="x-empty" style="width:100%">Gifts you’ve got but haven’t assigned go here</div>'}</div>
-    <div class="x-add"><input class="add-input" id="xg-in" placeholder="Add a gift you’ve got…" onkeydown="if(event.key==='Enter')xAddGift()"><button class="add-btn" style="background:#166534" onclick="xAddGift()">+</button></div>
+    <div class="x-add"><input class="add-input" id="xg-in" placeholder="Add gifts (e.g. Olive oil x6, Candle)…" onkeydown="if(event.key==='Enter')xAddGift()"><button class="add-btn" style="background:#166534" onclick="xAddGift()">+</button></div>
     <div class="x-lbl g">✅ Sorted <span>${done.filter(mine).length}</span></div>
     ${done.filter(mine).map(card).join('')||'<div class="x-empty">Nobody matched yet</div>'}
     <div style="height:40px"></div>`;}
 function xAddPerson(){const el=document.getElementById('xp-in');const ns=el.value.split(/[,\n]+/).map(x=>x.trim().replace(/\?$/,'').trim()).filter(Boolean);if(!ns.length)return;ns.forEach(n=>dbNew('xpeople',{name:n,kid:false,age:'',ideas:'',budget:0,want:1,buyer:'both',by:me,at:Date.now()}));el.value='';}
-function xAddGift(){const el=document.getElementById('xg-in'),n=el.value.trim();if(!n)return;dbNew('xgifts',{name:n,cost:0,to:'',wrapped:false,by:me,at:Date.now()});el.value='';}
+function xAddGift(){const el=document.getElementById('xg-in');const ns=el.value.split(/[,\n]+/).map(x=>x.trim()).filter(Boolean);if(!ns.length)return;ns.forEach(n=>{const m=n.match(/^(.*?)\s*[x×]\s*(\d{1,2})$/i);const name=m?m[1].trim():n,c=m?Math.min(+m[2],20):1;for(let i=0;i<c;i++)dbNew('xgifts',{name,cost:0,to:'',wrapped:false,by:me,at:Date.now()+i});});el.value='';}
 function xMatch(pid){const p=live.xpeople[pid];if(!p)return;const stash=Object.entries(live.xgifts||{}).filter(([,g])=>!g.to||!live.xpeople[g.to]);
   openSheet('A gift for '+p.name,`${p.ideas?`<div style="font-size:14px;color:#6B7280;margin-bottom:10px">💡 ${esc(p.ideas)}</div>`:''}${stash.map(([id,g])=>`<button class="x-pick" onclick="xAssign('${id}','${pid}')">🎁 ${esc(g.name)}${g.cost?` <span style="color:#9CA3AF;font-weight:600">${xMoney(g.cost)}</span>`:''}</button>`).join('')}
   <div class="set-lbl" style="margin-top:6px">Or something new you’ve bought</div><input class="efield" id="xm-n" placeholder="Gift"><input class="efield" id="xm-c" type="number" inputmode="decimal" placeholder="Cost ($)">`,()=>{const n=document.getElementById('xm-n').value.trim();if(n)dbNew('xgifts',{name:n,cost:+document.getElementById('xm-c').value||0,to:pid,wrapped:false,by:me,at:Date.now()});});
