@@ -239,6 +239,7 @@ button,input,select,textarea{font-family:inherit}
 .x-seg button{flex:1;border:2px solid #F3D3D3;background:#fff;color:#7F1D1D;border-radius:12px;padding:9px;font-weight:800;font-size:14px;cursor:pointer}
 .x-seg button.on{background:#B91C1C;border-color:#B91C1C;color:#fff}
 .x-pick{width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:2px solid #E8EAF0;background:#fff;font-size:15px;font-weight:700;color:#1A1E5C;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.x-pick.on{border-color:#16A34A;background:#F0FDF4}
 .x-pick.new{border-style:dashed;color:#B91C1C}
 .x-empty{text-align:center;color:#9CA3AF;padding:14px;font-size:14px}
 </style>
@@ -665,7 +666,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.6',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
+const VER='3.7',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -741,9 +742,12 @@ function rXmas(){const el=document.getElementById('xmas-view');if(!el)return;
 function xAddPerson(){const el=document.getElementById('xp-in');const ns=el.value.split(/[,\n]+/).map(x=>x.trim().replace(/\?$/,'').trim()).filter(Boolean);if(!ns.length)return;ns.forEach(n=>dbNew('xpeople',{name:n,kid:false,age:'',ideas:'',budget:0,want:1,buyer:'both',by:me,at:Date.now()}));el.value='';}
 function xAddGift(){const el=document.getElementById('xg-in');const ns=el.value.split(/[,\n]+/).map(x=>x.trim()).filter(Boolean);if(!ns.length)return;ns.forEach(n=>{const m=n.match(/^(.*?)\s*[x×]\s*(\d{1,2})$/i);const name=m?m[1].trim():n,c=m?Math.min(+m[2],20):1;for(let i=0;i<c;i++)dbNew('xgifts',{name,cost:0,to:'',wrapped:false,by:me,at:Date.now()+i});});el.value='';}
 function xMatch(pid){const p=live.xpeople[pid];if(!p)return;const stash=Object.entries(live.xgifts||{}).filter(([,g])=>!g.to||!live.xpeople[g.to]);
-  openSheet('A gift for '+p.name,`${p.ideas?`<div style="font-size:14px;color:#6B7280;margin-bottom:10px">💡 ${esc(p.ideas)}</div>`:''}${stash.map(([id,g])=>`<button class="x-pick" onclick="xAssign('${id}','${pid}')">🎁 ${esc(g.name)}${g.cost?` <span style="color:#9CA3AF;font-weight:600">${xMoney(g.cost)}</span>`:''}</button>`).join('')}
-  <div class="set-lbl" style="margin-top:6px">Or something new you’ve bought</div><input class="efield" id="xm-n" placeholder="Gift"><input class="efield" id="xm-c" type="number" inputmode="decimal" placeholder="Cost ($)">`,()=>{const n=document.getElementById('xm-n').value.trim();if(n)dbNew('xgifts',{name:n,cost:+document.getElementById('xm-c').value||0,to:pid,wrapped:false,by:me,at:Date.now()});});
-  document.getElementById('sheet-save').textContent='Add';}
+  openSheet('Gifts for '+p.name,`${p.ideas?`<div style="font-size:14px;color:#6B7280;margin-bottom:10px">💡 ${esc(p.ideas)}</div>`:''}${stash.length?'<div class="set-lbl">Tap to pick one or more</div>':''}${stash.map(([id,g])=>`<button class="x-pick" data-g="${id}" onclick="this.classList.toggle('on');this.querySelector('.x-tick').textContent=this.classList.contains('on')?'✅':'⬜️'"><span class="x-tick">⬜️</span>🎁 ${esc(g.name)}${g.cost?` <span style="color:#9CA3AF;font-weight:600">${xMoney(g.cost)}</span>`:''}</button>`).join('')}
+  <div class="set-lbl" style="margin-top:6px">Or something new you’ve bought</div><input class="efield" id="xm-n" placeholder="Gift"><input class="efield" id="xm-c" type="number" inputmode="decimal" placeholder="Cost ($)">`,()=>{
+    const picked=[...document.querySelectorAll('#sheet-body .x-pick.on')].map(b=>b.dataset.g);picked.forEach(gid=>dbSet(`xgifts/${gid}/to`,pid));
+    const n=document.getElementById('xm-n').value.trim();if(n)dbNew('xgifts',{name:n,cost:+document.getElementById('xm-c').value||0,to:pid,wrapped:false,by:me,at:Date.now()});
+    const total=xGiftsOf(pid).length;if(total>xWant(p))dbSet(`xpeople/${pid}/want`,total);});
+  document.getElementById('sheet-save').textContent='Match';}
 function xAssign(gid,pid){dbSet(`xgifts/${gid}/to`,pid);closeSheet();}
 function xEditPerson(id){const p=live.xpeople[id];if(!p)return;const gs=xGiftsOf(id);
   openSheet(p.name,`<textarea class="efield" id="xe-i" rows="3" placeholder="Gift ideas">${esc(p.ideas||'')}</textarea>
