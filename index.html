@@ -671,7 +671,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.8',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
+const VER='3.9',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -731,9 +731,9 @@ function rXmas(){const el=document.getElementById('xmas-view');if(!el)return;
   const spent=G.reduce((t,[,g])=>t+(+g.cost||0),0),budget=P.reduce((t,[,p])=>t+(+p.budget||0),0);
   const pct=P.length?Math.round(done.length/P.length*100):0;
   const mine=r=>xView==='all'||!r[1].buyer||r[1].buyer==='both'||r[1].buyer===xView;
-  const card=([id,p,gs])=>{const ok=gs.length>=xWant(p),w=xWant(p);return `<div class="x-card${ok?' done':''}" onclick="xEditPerson('${id}')"><div class="x-av">${xAv(p)}</div><div class="x-mid"><div class="x-name">${esc(p.name)}${p.kid&&p.age?`<small>${esc(p.age)}</small>`:''}${w>1?`<small>${gs.length}/${w} gifts</small>`:''}${xWho(p.buyer)}</div>${gs.map(g=>`<div class="x-gift">🎁 ${esc(g.name)}${g.wrapped?' · wrapped ✨':''}</div>`).join('')}<div class="x-sub">${esc(p.ideas||(gs.length?'':'No ideas yet, tap to add'))}${p.budget?' · '+xMoney(p.budget):''}</div></div>${ok?'':`<button class="x-btn" onclick="event.stopPropagation();xMatch('${id}')">${gs.length?'+ Gift':'Match'}</button>`}</div>`;};
+  const card=([id,p,gs])=>{const ok=gs.length>=xWant(p),w=xWant(p);return `<div class="x-card${ok?' done':''}" onclick="xEditPerson('${id}')"><div class="x-av">${xAv(p)}</div><div class="x-mid"><div class="x-name">${esc(p.name)}${p.kid&&p.age?`<small>${esc(p.age)}</small>`:''}${w>1?`<small>${gs.length}/${w} gifts</small>`:''}${xWho(p.buyer)}</div>${gs.map(g=>`<div class="x-gift">🎁 ${esc(g.name)}${g.wrapped?' · wrapped ✨':''}</div>`).join('')}<div class="x-sub">${esc(p.ideas||(gs.length?'':'No ideas yet, tap to add'))}</div></div>${ok?'':`<button class="x-btn" onclick="event.stopPropagation();xMatch('${id}')">${gs.length?'+ Gift':'Match'}</button>`}</div>`;};
   el.innerHTML=`<div class="xh"><div class="xh-t">🎄 Christmas ${new Date().getFullYear()}</div><div class="xh-big">${done.length} of ${P.length} sorted</div><div class="xh-bar"><i style="width:${pct}%"></i></div>
-    <div class="xh-stats"><div><b>${need.length}</b>still to buy</div><div><b>${stash.length}</b>in the stash</div><div><b>${xMoney(spent)}</b>${budget?'of '+xMoney(budget):'spent'}</div></div></div>
+    <div class="xh-stats"><div><b>${need.length}</b>still to buy</div><div><b>${stash.length}</b>in the stash</div><div><b>${G.length}</b>gifts in total</div></div></div>
     <div class="x-seg">${[['all','Everyone'],...MEMBERS.map(m=>[m,UN[m]])].map(([k,l])=>`<button class="${xView===k?'on':''}" onclick="xView='${k}';rXmas()">${esc(l)}</button>`).join('')}</div>
     <div class="x-lbl">🛍️ Still need a gift <span>${need.filter(mine).length}</span></div>
     ${need.filter(mine).map(card).join('')||`<div class="x-empty">${P.length?'Everyone’s sorted 🎉':'Add the people you’re buying for below'}</div>`}
@@ -758,11 +758,10 @@ function xMatch(pid){const p=live.xpeople[pid];if(!p)return;const stash=Object.e
 function xAssign(gid,pid){dbSet(`xgifts/${gid}/to`,pid);closeSheet();}
 function xEditPerson(id){const p=live.xpeople[id];if(!p)return;const gs=xGiftsOf(id);
   openSheet(p.name,`<textarea class="efield" id="xe-i" rows="3" placeholder="Gift ideas">${esc(p.ideas||'')}</textarea>
-  <input class="efield" id="xe-b" type="number" inputmode="decimal" value="${p.budget||''}" placeholder="Budget ($)">
   ${gs.map(g=>`<div class="set-row"><span>🎁 ${esc(g.name)}</span><button class="wd-tog" onclick="dbSet('xgifts/${g.id}/to','');if(${xWant(p)}>1)dbSet('xpeople/${id}/want',${Math.max(1,xWant(p)-1)});closeSheet()">Unmatch</button></div>`).join('')}
   <button class="x-pick" style="margin-top:6px" onclick="${gs.length?`dbSet('xpeople/${id}/want',${gs.length+1});`:''}closeSheet();setTimeout(()=>xMatch('${id}'),250)">🎁 ${gs.length?'Add another gift':'Match a gift'}</button>
   <button class="x-pick new" onclick="if(confirm('Remove this person from the list?')){closeSheet();rm('xpeople','${id}')}">Remove person</button>`,()=>{
-    dbSet(`xpeople/${id}`,{...p,ideas:document.getElementById('xe-i').value.trim(),budget:+document.getElementById('xe-b').value||0});});}
+    dbSet(`xpeople/${id}`,{...p,ideas:document.getElementById('xe-i').value.trim()});});}
 function xEditGift(id){const g=live.xgifts[id];if(!g)return;const P=Object.entries(live.xpeople||{}).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
   openSheet('Gift',`<input class="efield" id="xg-n" value="${esc(g.name)}" placeholder="Gift">
   <input class="efield" id="xg-c" type="number" inputmode="decimal" value="${g.cost||''}" placeholder="Cost ($)">
