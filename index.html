@@ -665,7 +665,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.5',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
+const VER='3.6',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -746,18 +746,12 @@ function xMatch(pid){const p=live.xpeople[pid];if(!p)return;const stash=Object.e
   document.getElementById('sheet-save').textContent='Add';}
 function xAssign(gid,pid){dbSet(`xgifts/${gid}/to`,pid);closeSheet();}
 function xEditPerson(id){const p=live.xpeople[id];if(!p)return;const gs=xGiftsOf(id);
-  const sel=(v,opts)=>opts.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('');
-  openSheet(p.name,`<input class="efield" id="xe-n" value="${esc(p.name)}" placeholder="Name">
-  <select class="efield" id="xe-k">${sel(p.kid?'kid':'adult',[['adult','Adult'],['kid','Kid']])}</select>
-  <input class="efield" id="xe-a" value="${esc(p.age||'')}" placeholder="Age (kids)">
-  <textarea class="efield" id="xe-i" rows="2" placeholder="What they’re into / gift ideas">${esc(p.ideas||'')}</textarea>
+  openSheet(p.name,`<textarea class="efield" id="xe-i" rows="3" placeholder="Gift ideas">${esc(p.ideas||'')}</textarea>
   <input class="efield" id="xe-b" type="number" inputmode="decimal" value="${p.budget||''}" placeholder="Budget ($)">
-  <select class="efield" id="xe-w">${sel(p.buyer||'both',[['both','Either of us'],...MEMBERS.map(m=>[m,UN[m]+' is buying'])])}</select>
-  <select class="efield" id="xe-g">${sel(String(xWant(p)),[['1','1 gift'],['2','2 gifts'],['3','3 gifts']])}</select>
-  ${gs.length?`<div class="set-lbl">Their gifts</div>`+gs.map(g=>`<div class="set-row"><span>🎁 ${esc(g.name)}</span><span><button class="wd-tog" onclick="xEditGift('${g.id}')">Edit</button> <button class="wd-tog" onclick="dbSet('xgifts/${g.id}/to','');closeSheet()">Unmatch</button></span></div>`).join(''):''}
-  <button class="x-pick" style="margin-top:6px" onclick="closeSheet();setTimeout(()=>xMatch('${id}'),250)">🎁 ${gs.length?'Add another gift':'Match a gift'}</button>
-  <button class="x-pick new" onclick="if(confirm('Remove this person from the list?')){closeSheet();rm('xpeople','${id}')}">Remove person</button>`,()=>{const n=document.getElementById('xe-n').value.trim();if(!n)return;
-    dbSet(`xpeople/${id}`,{...p,name:n,kid:document.getElementById('xe-k').value==='kid',age:document.getElementById('xe-a').value.trim(),ideas:document.getElementById('xe-i').value.trim(),budget:+document.getElementById('xe-b').value||0,want:+document.getElementById('xe-g').value||1,buyer:document.getElementById('xe-w').value});});}
+  ${gs.map(g=>`<div class="set-row"><span>🎁 ${esc(g.name)}</span><button class="wd-tog" onclick="dbSet('xgifts/${g.id}/to','');if(${xWant(p)}>1)dbSet('xpeople/${id}/want',${Math.max(1,xWant(p)-1)});closeSheet()">Unmatch</button></div>`).join('')}
+  <button class="x-pick" style="margin-top:6px" onclick="${gs.length?`dbSet('xpeople/${id}/want',${gs.length+1});`:''}closeSheet();setTimeout(()=>xMatch('${id}'),250)">🎁 ${gs.length?'Add another gift':'Match a gift'}</button>
+  <button class="x-pick new" onclick="if(confirm('Remove this person from the list?')){closeSheet();rm('xpeople','${id}')}">Remove person</button>`,()=>{
+    dbSet(`xpeople/${id}`,{...p,ideas:document.getElementById('xe-i').value.trim(),budget:+document.getElementById('xe-b').value||0});});}
 function xEditGift(id){const g=live.xgifts[id];if(!g)return;const P=Object.entries(live.xpeople||{}).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
   openSheet('Gift',`<input class="efield" id="xg-n" value="${esc(g.name)}" placeholder="Gift">
   <input class="efield" id="xg-c" type="number" inputmode="decimal" value="${g.cost||''}" placeholder="Cost ($)">
