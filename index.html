@@ -580,7 +580,8 @@ function wApi(body){if(!wWorker)return Promise.reject(new Error('Lookup not set 
 const GMAP={Comedy:'comedy',Drama:'drama',Thriller:'thriller',Crime:'thriller',Mystery:'thriller',Horror:'horror',Action:'action',Adventure:'action','Action & Adventure':'action','Science Fiction':'action','Sci-Fi & Fantasy':'action',War:'action',Documentary:'documentary',Animation:'comedy',Family:'comedy',Romance:'drama',Reality:'other'};
 const wGenre=gs=>{for(const g of gs||[])if(GMAP[g])return GMAP[g];return'other';};
 const PMAP=[['netflix','Netflix'],['disney','Disney+'],['stan','Stan'],['binge','Binge'],['paramount','Paramount+'],['hbo','HBO'],['max','HBO'],['apple','Apple TV+'],['prime','Prime'],['amazon','Prime']];
-const wPlat=ps=>{for(const p of ps||[]){const l=p.toLowerCase();const m=PMAP.find(([k])=>l.includes(k));if(m)return m[1];}return'';};
+// "Shudder Amazon Channel" is a paid add-on, not Prime itself, so drop the "Amazon Channel" / "Apple TV channel" ending before matching.
+const wPlat=ps=>{for(const p of ps||[]){const l=p.toLowerCase().replace(/\s*(amazon( prime)?( video)?|apple tv\+?)\s+channels?\s*$/,'');const m=PMAP.find(([k])=>l.includes(k));if(m)return m[1];}return'';};
 function wFields(d){return{title:d.title,type:d.type==='tv'?'tv':'movie',genre:wGenre(d.genres),genres:d.genres||[],year:d.year||'',poster:d.poster||'',plot:d.plot||'',runtime:d.runtime||null,seasons:d.seasons||null,providers:d.providers||[],trailer:d.trailer||'',imdbId:d.imdbId||'',rt:d.rt||'',imdb:d.imdb||'',tmdbId:d.tmdbId};}
 function wSearch(q){clearTimeout(wsT);const box=document.getElementById('wsug');q=q.trim();if(q.length<2){box.innerHTML='';return;}if(!wWorker){box.innerHTML=`<div class="wsug-i" onclick="addWatch()"><div><div class="wsug-t">Add “${esc(q)}”</div></div></div>`;return;}
   wsT=setTimeout(async()=>{const n=++wsSeq;try{const j=await wApi({watchSearch:q});if(n!==wsSeq)return;window._wres=j.results||[];
@@ -671,7 +672,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.12',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
+const VER='3.13',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
