@@ -180,6 +180,7 @@ button,input,select,textarea{font-family:inherit}
 .wd-plot{font-size:14px;color:#374151;line-height:1.45;margin:6px 0 10px}
 .wd-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid #F0F1F6;font-size:15px;color:#1A1E5C}
 .wd-stars button{font-size:24px;color:#DDD6CC;background:none;border:0;padding:0 1px;cursor:pointer}.wd-stars button.on{color:#F2A900}
+.vd-row{display:flex;gap:8px;margin:4px 0 10px}.vd-b{flex:1;padding:12px 4px;border-radius:14px;border:2px solid #E8EAF0;background:#fff;color:#1A1E5C;font-size:14px;font-weight:600;cursor:pointer}.vd-b span{display:block;font-size:26px;line-height:1.3}.vd-b.on{border-color:#5B21B6;background:#F3EEFF;color:#5B21B6}
 .wd-tog{padding:6px 12px;border-radius:99px;border:1.5px solid #DDE0EC;background:#fff;font-size:13px;font-weight:600;cursor:pointer}
 
 .add-btn.ck{background:#EA580C}
@@ -592,21 +593,47 @@ function wMatch(it){if(wFilters.has('all'))return true;const tf=[...wFilters].fi
 function rWatch(){
   const all=Object.entries(live.watch||{}),items=all.filter(([,it])=>wMatch(it)),el=document.getElementById('watch-list');
   const miss=all.filter(([,it])=>!it.tmdbId&&!it.noMatch).length;
-  document.getElementById('wtools').innerHTML=`<div class="wtools"><button class="wtool" onclick="wPickForUs()">🎲 Pick for us</button><button class="wtool" onclick="wSort=wSort==='score'?'new':'score';rWatch()">Sort: ${wSort==='score'?'Best rated':'Newest'}</button>${miss?`<button class="wtool" id="wbf" onclick="wBackfill()">🔎 Look up ${miss} without info</button>`:''}</div>`;
+  document.getElementById('wtools').innerHTML=`<div class="wtools"><button class="wtool" onclick="wPickForUs()">🎲 Pick for us</button><button class="wtool" onclick="wSort=wSort==='score'?'new':'score';rWatch()">Sort: ${wSort==='score'?'Best rated':'Newest'}</button><button class="wtool" onclick="wCopy(this)">📋 Copy for Claude</button>${miss?`<button class="wtool" id="wbf" onclick="wBackfill()">🔎 Look up ${miss} without info</button>`:''}</div>`;
   if(!items.length){el.innerHTML='<div class="empty"><div class="empty-icon">🎬</div><div class="empty-text">Nothing to watch yet</div></div>';return;}
   const ord=['watching','towatch','watched'];
   items.sort((a,b)=>{const sa=ord.indexOf(a[1].status||'towatch'),sb=ord.indexOf(b[1].status||'towatch');if(sa!==sb)return sa-sb;return wSort==='score'?wScore(b[1])-wScore(a[1]):(b[1].at||0)-(a[1].at||0);});
   el.innerHTML=items.map(([id,it])=>{const st=it.status||'towatch',w=it.want||{};
-    return `<div class="item" id="wi-${id}" style="user-select:none"><div class="user-bar" style="background:${UC[it.by]||'#C0C4D6'}"></div>${it.poster?`<img class="wposter" src="${esc(it.poster)}" loading="lazy">`:'<div class="wposter">🎬</div>'}<div class="item-body" style="cursor:pointer" onclick="editWatch('${id}')"><div class="item-name">${esc(it.title)}${it.year?` <span style="color:#9CA3AF;font-size:13px">${esc(it.year)}</span>`:''}</div><div class="item-sub">${it.rt?`<span class="pill p-rt">🍅 ${esc(it.rt)}</span>`:''}${it.imdb?`<span class="pill p-imdb">IMDb ${esc(it.imdb)}</span>`:''}<span class="pill p-tag">${it.type==='tv'?'TV':'Movie'}</span><span class="pill p-tag">${GLBL[it.genre]||esc(it.genre||'')}</span>${it.platform?`<span class="pill p-tag">${esc(it.platform)}</span>`:''}<span class="pill p-${st}" style="cursor:pointer" onclick="event.stopPropagation();pickStatus('${id}')">${WLBL[st]}</span><span class="wdots">${w.scott?`<i style="background:${UC.scott}"></i>`:''}${w.leigh?`<i style="background:${UC.leigh}"></i>`:''}</span>${wMyStars(it)}</div></div><div class="act-row"><button class="act-b del" onclick="rm('watch','${id}')">✕</button></div></div>`;}).join('');
+    return `<div class="item" id="wi-${id}" style="user-select:none"><div class="user-bar" style="background:${UC[it.by]||'#C0C4D6'}"></div>${it.poster?`<img class="wposter" src="${esc(it.poster)}" loading="lazy">`:'<div class="wposter">🎬</div>'}<div class="item-body" style="cursor:pointer" onclick="editWatch('${id}')"><div class="item-name">${esc(it.title)}${it.year?` <span style="color:#9CA3AF;font-size:13px">${esc(it.year)}</span>`:''}</div><div class="item-sub">${it.rt?`<span class="pill p-rt">🍅 ${esc(it.rt)}</span>`:''}${it.imdb?`<span class="pill p-imdb">IMDb ${esc(it.imdb)}</span>`:''}<span class="pill p-tag">${it.type==='tv'?'TV':'Movie'}</span><span class="pill p-tag">${GLBL[it.genre]||esc(it.genre||'')}</span>${wPlatOf(it)?`<span class="pill p-tag">${esc(wPlatOf(it))}</span>`:''}<span class="pill p-${st}" style="cursor:pointer" onclick="event.stopPropagation();pickStatus('${id}')">${WLBL[st]}</span><span class="wdots">${w.scott?`<i style="background:${UC.scott}"></i>`:''}${w.leigh?`<i style="background:${UC.leigh}"></i>`:''}</span>${wMyStars(it)}</div></div><div class="act-row"><button class="act-b del" onclick="rm('watch','${id}')">✕</button></div></div>`;}).join('');
 }
 let wSort='new',wsT=null,wsSeq=0;
 const wScore=it=>it.rt?parseInt(it.rt):it.imdb?parseFloat(it.imdb)*10:-1;
-const wMyStars=it=>{const v=Object.values(it.ratings||{}).filter(Boolean);return v.length?`<span class="pill p-tag">★ ${Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10}</span>`:'';};
+// Verdicts: one tap each. Old star ratings still count until that person taps a verdict.
+const VD={great:['🤩','Great'],good:['👍','Good'],bad:['👎','Bad']};
+const wVerdict=(it,u)=>{const v=(it.verdict||{})[u];if(VD[v])return v;const n=(it.ratings||{})[u];return n?(n>=4?'great':n===3?'good':'bad'):'';};
+const wMyStars=it=>MEMBERS.map(u=>{const v=wVerdict(it,u);return v?`<span class="pill p-tag">${esc((UN[u]||'?')[0])} ${VD[v][0]}</span>`:'';}).join('');
+const vdBtns=(fn,cur)=>`<div class="vd-row">${Object.entries(VD).map(([k,[e,l]])=>`<button class="vd-b${cur===k?' on':''}" onclick="${fn('\''+k+'\'')}"><span>${e}</span>${l}</button>`).join('')}</div>`;
+function setVerdict(id,v){dbSet(`watch/${id}/verdict/${me}`,v||null);if(((live.watch[id]||{}).ratings||{})[me])dbSet(`watch/${id}/ratings/${me}`,null);}
+function markWatched(id){const it=live.watch[id];if(!it)return;dbSet(`watch/${id}/watchedAt`,Date.now());setTimeout(()=>askVerdict(id),260);}
+function askVerdict(id){const it=live.watch[id];if(!it)return;
+  openSheet('How was it?',`<div style="font-size:16px;color:#1A1E5C;margin-bottom:10px">${esc(it.title)}</div><input class="efield" id="vd-why" maxlength="200" value="${esc((it.why||{})[me]||'')}" placeholder="Why? (optional, type before you tap)">${vdBtns(k=>`tapVerdict('${id}',${k})`,wVerdict(it,me))}`,()=>saveWhy(id));
+  document.getElementById('sheet-save').textContent='Done';setTimeout(()=>{if(document.activeElement)document.activeElement.blur();},200);}
+function saveWhy(id){const el=document.getElementById('vd-why');if(!el||!live.watch[id])return;const t=el.value.trim(),old=((live.watch[id].why||{})[me])||'';if(t!==old)dbSet(`watch/${id}/why/${me}`,t||null);}
+function tapVerdict(id,v){saveWhy(id);setVerdict(id,v);closeSheet();}
+// "Seen it" on the add preview: straight to Watched with a verdict. No watched date, because we don't know it.
+function wSeen(v){const f=window._wf;if(!f)return;window._wf=null;const d=Object.entries(live.watch||{}).find(([,x])=>f.tmdbId&&x.tmdbId===f.tmdbId);
+  if(d){if(d[1].status!=='watched')dbSet(`watch/${d[0]}/status`,'watched');setVerdict(d[0],v);}
+  else dbNew('watch',{...f,platform:wPlat(f.providers),status:'watched',verdict:{[me]:v},by:me,at:Date.now()});
+  document.getElementById('wi').value='';closeSheet();}
+function wExportText(){const all=Object.values(live.watch||{}),nm=it=>`${it.title}${it.year?` (${it.year})`:''}${it.type==='tv'?' [TV]':''}`;
+  const day=t=>new Date(t).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+  const seen=all.filter(i=>i.status==='watched').sort((a,b)=>(b.watchedAt||0)-(a.watchedAt||0)).map(it=>{const v=MEMBERS.map(u=>{const k=wVerdict(it,u),y=(it.why||{})[u];return k||y?`${UN[u]}: ${k?VD[k][1]:'no verdict'}${y?` ("${y}")`:''}`:'';}).filter(Boolean).join('; ');return`- ${nm(it)}: ${v||'not rated'}${it.watchedAt?`; watched ${day(it.watchedAt)}`:''}`;});
+  const rest=st=>all.filter(i=>(i.status||'towatch')===st).map(it=>`- ${nm(it)}${wPlatOf(it)?', '+wPlatOf(it):''}`);
+  const sec=(h,a)=>a.length?`\n${h} (${a.length})\n${a.join('\n')}\n`:'';
+  return`List It watch log, ${day(Date.now())}\n${sec('WATCHED',seen)}${sec('WATCHING',rest('watching'))}${sec('TO WATCH',rest('towatch'))}`;}
+async function wCopy(b){const t=wExportText();try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='✓ Copied';setTimeout(()=>{b.textContent=o;},1800);}
+  catch(e){openSheet('Copy for Claude',`<div style="font-size:14px;color:#6B7280;margin-bottom:8px">Select all, then copy.</div><textarea class="efield" id="wx" readonly style="height:40vh">${esc(t)}</textarea>`,null);document.getElementById('sheet-save').textContent='Done';setTimeout(()=>{const x=document.getElementById('wx');if(x)x.select();},200);}}
 let wWorker='https://cookit-import.scott-j-modra.workers.dev';
 function wApi(body){if(!wWorker)return Promise.reject(new Error('Lookup not set up'));return fetch(wWorker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:PW,household:HH,...body})}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j;});}
 const GMAP={Comedy:'comedy',Drama:'drama',Thriller:'thriller',Crime:'thriller',Mystery:'thriller',Horror:'horror',Action:'action',Adventure:'action','Action & Adventure':'action','Science Fiction':'action','Sci-Fi & Fantasy':'action',War:'action',Documentary:'documentary',Animation:'comedy',Family:'comedy',Romance:'drama',Reality:'other'};
 const wGenre=gs=>{for(const g of gs||[])if(GMAP[g])return GMAP[g];return'other';};
-const PMAP=[['netflix','Netflix'],['disney','Disney+'],['stan','Stan'],['binge','Binge'],['paramount','Paramount+'],['hbo','HBO'],['max','HBO'],['apple','Apple TV+'],['prime','Prime'],['amazon','Prime']];
+const PMAP=[['netflix','Netflix'],['disney','Disney+'],['stan','Stan'],['binge','Binge'],['paramount','Paramount+'],['hbo','HBO'],['max','HBO'],['apple','Apple TV+'],['prime','Prime'],['amazon','Prime'],['mubi','MUBI'],['shudder','Shudder'],['amc','AMC+']];
+const PLATS=['Netflix','Disney+','Stan','Binge','Paramount+','HBO','Apple TV+','Prime','MUBI','Shudder','AMC+','Rent','Cinema','Other'];
+const wPlatOf=it=>it.platform||wPlat(it.providers);
 // "Shudder Amazon Channel" is a paid add-on, not Prime itself, so drop the "Amazon Channel" / "Apple TV channel" ending before matching.
 const wPlat=ps=>{for(const p of ps||[]){const l=p.toLowerCase().replace(/\s*(amazon( prime)?( video)?|apple tv\+?)\s+channels?\s*$/,'');const m=PMAP.find(([k])=>l.includes(k));if(m)return m[1];}return'';};
 function wFields(d){return{title:d.title,type:d.type==='tv'?'tv':'movie',genre:wGenre(d.genres),genres:d.genres||[],year:d.year||'',poster:d.poster||'',plot:d.plot||'',runtime:d.runtime||null,seasons:d.seasons||null,providers:d.providers||[],trailer:d.trailer||'',imdbId:d.imdbId||'',rt:d.rt||'',imdb:d.imdb||'',tmdbId:d.tmdbId};}
@@ -619,13 +646,14 @@ async function wPick(k){const r=_wres[k];const box=document.getElementById('wsug
   box.innerHTML='';
   const f=d?wFields(d):{title:r.title,type:r.type==='tv'?'tv':'movie',genre:'other',year:r.year,poster:r.poster,tmdbId:r.id};
   const plat=d?wPlat(d.providers):'';
+  window._wf=f;
   const dup=Object.values(live.watch||{}).find(x=>x.tmdbId===f.tmdbId);
   openSheet('',`<div style="max-height:60vh;overflow-y:auto"><div class="wd-top">${f.poster?`<img src="${esc(f.poster.replace('/w185/','/w342/'))}">`:''}<div><div style="font-size:19px;font-weight:700;color:#1A1E5C">${esc(f.title)} <span style="color:#9CA3AF;font-weight:500">${esc(f.year||'')}</span></div>
   <div class="item-sub">${f.rt?`<span class="pill p-rt">🍅 ${esc(f.rt)}</span>`:''}${f.imdb?`<span class="pill p-imdb">IMDb ${esc(f.imdb)}</span>`:''}<span class="pill p-tag">${f.type==='tv'?'TV':'Movie'}</span></div>
   <div style="font-size:13px;color:#6B7280;margin-top:6px">${esc((f.genres||[]).join(', '))}${f.runtime?` · ${f.runtime} min`:''}${f.seasons?` · ${f.seasons} season${f.seasons>1?'s':''}`:''}</div>
   <div style="font-size:13px;color:#6B7280;margin-top:4px">${(f.providers||[]).length?'📺 '+esc(f.providers.join(', ')):'Not streaming in Australia right now'}</div>
   ${f.trailer?`<a href="${esc(f.trailer)}" target="_blank" style="display:inline-block;margin-top:8px;font-size:14px;font-weight:600;color:#5B21B6">▶ Watch trailer</a>`:''}</div></div>
-  ${f.plot?`<div class="wd-plot">${esc(f.plot)}</div>`:''}${dup?'<div style="color:#B42318;font-size:14px;font-weight:600;margin-top:6px">Already on your list</div>':''}</div>`,()=>{
+  ${f.plot?`<div class="wd-plot">${esc(f.plot)}</div>`:''}${dup?'<div style="color:#B42318;font-size:14px;font-weight:600;margin-top:6px">Already on your list</div>':''}<div style="font-size:14px;font-weight:600;color:#1A1E5C;margin:10px 0 2px">Seen it already? Tap a verdict</div>${vdBtns(k=>`wSeen(${k})`,'')}</div>`,()=>{
     dbNew('watch',{...f,platform:plat,status:'towatch',want:{[me]:true},by:me,at:Date.now()});document.getElementById('wi').value='';});
   document.getElementById('sheet-save').textContent=dup?'Add again':'Add to list';
   setTimeout(()=>{if(document.activeElement)document.activeElement.blur();},150);}
@@ -639,9 +667,9 @@ async function wBackfill(){const b=document.getElementById('wbf');const todo=Obj
 
 function addLongPress(id){const el=document.getElementById('wi-'+id);if(!el)return;let t;el.addEventListener('touchstart',()=>{t=setTimeout(()=>{if(navigator.vibrate)navigator.vibrate(40);pickStatus(id);},600);},{passive:true});el.addEventListener('touchend',()=>clearTimeout(t),{passive:true});el.addEventListener('touchmove',()=>clearTimeout(t),{passive:true});}
 function pickStatus(id){const it=live.watch[id];if(!it)return;const cur=it.status||'towatch';document.getElementById('spick-opts').innerHTML=[['towatch','📋','To Watch'],['watching','▶️','Watching'],['watched','✅','Watched']].map(([s,ic,lb])=>`<button onclick="setWatchStatus('${id}','${s}')" style="width:100%;text-align:left;padding:14px 16px;border-radius:12px;border:2px solid ${cur===s?'#5B21B6':'#E8EAF0'};background:${cur===s?'#F3EEFF':'#fff'};color:${cur===s?'#5B21B6':'#1A1E5C'};font-size:16px;font-weight:600;cursor:pointer;margin-bottom:8px;display:flex;align-items:center;gap:10px"><span>${ic}</span>${lb}</button>`).join('');document.getElementById('spick').style.display='block';}
-function setWatchStatus(id,status){dbSet(`watch/${id}/status`,status);closeStatus();}
+function setWatchStatus(id,status){const was=(live.watch[id]||{}).status;dbSet(`watch/${id}/status`,status);closeStatus();if(status==='watched'&&was!=='watched')markWatched(id);}
 function closeStatus(){document.getElementById('spick').style.display='none';}
-function editWatch(id){const it=live.watch[id];const w=it.want||{},rt=it.ratings||{};
+function editWatch(id){const it=live.watch[id];if(!it)return;const w=it.want||{};
   const info=it.tmdbId?`<div class="wd-top">${it.poster?`<img src="${esc(it.poster.replace('/w185/','/w342/'))}">`:''}<div><div style="font-size:19px;font-weight:700;color:#1A1E5C">${esc(it.title)} <span style="color:#9CA3AF;font-weight:500">${esc(it.year||'')}</span></div>
   <div class="item-sub">${it.rt?`<span class="pill p-rt">🍅 ${esc(it.rt)}</span>`:''}${it.imdb?`<span class="pill p-imdb">IMDb ${esc(it.imdb)}</span>`:''}</div>
   <div style="font-size:13px;color:#6B7280;margin-top:6px">${esc((it.genres||[]).join(', '))}${it.runtime?` · ${it.runtime} min`:''}${it.seasons?` · ${it.seasons} season${it.seasons>1?'s':''}`:''}</div>
@@ -649,9 +677,9 @@ function editWatch(id){const it=live.watch[id];const w=it.want||{},rt=it.ratings
   ${it.trailer?`<a href="${esc(it.trailer)}" target="_blank" style="display:inline-block;margin-top:8px;font-size:14px;font-weight:600;color:#5B21B6">▶ Watch trailer</a>`:''}</div></div>
   ${it.plot?`<div class="wd-plot">${esc(it.plot)}</div>`:''}`:'';
   const want=`<div class="wd-row"><span>Who wants to watch</span><span style="display:flex;gap:6px">${MEMBERS.map(u=>`<button class="wd-tog" style="${w[u]?`background:${UC[u]};color:#fff;border-color:${UC[u]}`:''}" onclick="dbSet('watch/${id}/want/${u}',${w[u]?'null':'true'});setTimeout(()=>editWatch('${id}'),150)">${UN[u]}</button>`).join('')}</span></div>`;
-  const stars=(it.status==='watched')?MEMBERS.map(u=>`<div class="wd-row"><span>${UN[u]}'s rating</span><span class="wd-stars">${[1,2,3,4,5].map(n=>`<button class="${(rt[u]||0)>=n?'on':''}" ${u===me?`onclick="dbSet('watch/${id}/ratings/${me}',${rt[u]===n?'null':n});setTimeout(()=>editWatch('${id}'),150)"`:'style="pointer-events:none"'}>★</button>`).join('')}</span></div>`).join(''):'';
+  const stars=(it.status==='watched')?`<div class="wd-row" style="border-bottom:0"><span>Your verdict</span>${it.watchedAt?`<span style="font-size:13px;color:#6B7280">Watched ${new Date(it.watchedAt).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}</span>`:''}</div>${vdBtns(k=>`saveWhy('${id}');setVerdict('${id}',${k}==='${wVerdict(it,me)}'?null:${k});setTimeout(()=>editWatch('${id}'),150)`,wVerdict(it,me))}<input class="efield" id="vd-why" maxlength="200" value="${esc((it.why||{})[me]||'')}" placeholder="Why? (optional)">${MEMBERS.filter(u=>u!==me).map(u=>{const v=wVerdict(it,u),y=(it.why||{})[u];return`<div class="wd-row"><span>${esc(UN[u])}’s verdict</span><span style="text-align:right;max-width:65%">${v?VD[v].join(' '):'Not yet'}${y?`<br><span style="font-size:13px;color:#6B7280">${esc(y)}</span>`:''}</span></div>`;}).join('')}`:'';
   openSheet(it.tmdbId?'':'Edit',`<div style="max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch">${info}${want}${stars}<div style="height:10px"></div>
-  <input class="efield" id="ef-t" value="${esc(it.title)}" placeholder="Title"><select class="efield" id="ef-tp"><option value="tv"${it.type==='tv'?' selected':''}>TV show</option><option value="movie"${it.type==='movie'?' selected':''}>Movie</option></select><select class="efield" id="ef-g">${['comedy','drama','thriller','horror','action','documentary','other'].map(g=>`<option value="${g}"${it.genre===g?' selected':''}>${GLBL[g]}</option>`).join('')}</select><select class="efield" id="ef-p"><option value="">No platform</option>${['Netflix','Disney+','Stan','Binge','Paramount+','HBO','Apple TV+','Prime','Cinema','Other'].map(p=>`<option value="${p}"${it.platform===p?' selected':''}>${p}</option>`).join('')}</select><select class="efield" id="ef-s">${['towatch','watching','watched'].map(s=>`<option value="${s}"${(it.status||'towatch')===s?' selected':''}>${WLBL[s]}</option>`).join('')}</select></div>`,()=>{const t=document.getElementById('ef-t').value.trim();if(!t)return;dbSet(`watch/${id}/title`,t);dbSet(`watch/${id}/type`,document.getElementById('ef-tp').value);dbSet(`watch/${id}/genre`,document.getElementById('ef-g').value);dbSet(`watch/${id}/platform`,document.getElementById('ef-p').value);dbSet(`watch/${id}/status`,document.getElementById('ef-s').value);});setTimeout(()=>{if(document.activeElement)document.activeElement.blur();},200);}
+  <input class="efield" id="ef-t" value="${esc(it.title)}" placeholder="Title"><select class="efield" id="ef-tp"><option value="tv"${it.type==='tv'?' selected':''}>TV show</option><option value="movie"${it.type==='movie'?' selected':''}>Movie</option></select><select class="efield" id="ef-g">${['comedy','drama','thriller','horror','action','documentary','other'].map(g=>`<option value="${g}"${it.genre===g?' selected':''}>${GLBL[g]}</option>`).join('')}</select><select class="efield" id="ef-p"><option value="">No platform</option>${PLATS.map(p=>`<option value="${p}"${wPlatOf(it)===p?' selected':''}>${p}</option>`).join('')}</select><select class="efield" id="ef-s">${['towatch','watching','watched'].map(s=>`<option value="${s}"${(it.status||'towatch')===s?' selected':''}>${WLBL[s]}</option>`).join('')}</select></div>`,()=>{const t=document.getElementById('ef-t').value.trim();if(!t)return;dbSet(`watch/${id}/title`,t);dbSet(`watch/${id}/type`,document.getElementById('ef-tp').value);dbSet(`watch/${id}/genre`,document.getElementById('ef-g').value);dbSet(`watch/${id}/platform`,document.getElementById('ef-p').value);saveWhy(id);const ns=document.getElementById('ef-s').value,was=it.status;dbSet(`watch/${id}/status`,ns);if(ns==='watched'&&was!=='watched')markWatched(id);});setTimeout(()=>{if(document.activeElement)document.activeElement.blur();},200);}
 
 function tf(chip,who){todoWhoFilter=who;document.querySelectorAll('#tfilters .fchip').forEach(c=>c.classList.remove('on'));chip.classList.add('on');rTodo();}
 function addTodo(){const el=document.getElementById('ti'),t=el.value.trim();if(!t)return;dbNew('todo',{text:t,priority:document.getElementById('t-pri').value,who:document.getElementById('t-who').value,by:me,at:Date.now()});el.value='';document.getElementById('t-who').value='both';el.focus();}
@@ -699,7 +727,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.15',ALLSECS=['grocery','cook','watch','bday','trip','xmas','todo','shared'];let hiddenTabs={};const OPTIN=['bday','trip','xmas','todo','shared'];const isHid=s=>OPTIN.includes(s)?hiddenTabs[s]!==false:!!hiddenTabs[s];
+const VER='3.16',ALLSECS=['grocery','cook','watch','bday','trip','xmas','todo','shared'];let hiddenTabs={};const OPTIN=['bday','trip','xmas','todo','shared'];const isHid=s=>OPTIN.includes(s)?hiddenTabs[s]!==false:!!hiddenTabs[s];
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=isHid(s);if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&isHid(curName))goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -923,7 +951,9 @@ const TIPS=[
   ['📺','Where to watch','See which Australian streaming services have it, plus the trailer — tap any card.'],
   ['🎲','Pick for us','Can’t decide? It picks a top-rated one you both want to watch.'],
   ['💞','We both want','Mark who wants to watch something, then filter to the ones you both do.'],
-  ['⭐','Rate it','Once it’s watched, you each give it stars.'],
+  ['🤩','One-tap verdict','Mark something Watched and it asks: Great, Good or Bad. You each get your own, plus an optional “why”.'],
+  ['✅','Seen it already?','When adding a title, tap a verdict in the preview to log it straight to Watched.'],
+  ['📋','Copy for Claude','Copies your watched list, verdicts and what’s left to watch, ready to paste into a chat for suggestions.'],
   ['🔁','Fill in old ones','“Look up N without info” adds posters and scores to anything added the quick way.'],
  ]],
  ['⚙︎','Handy',[
