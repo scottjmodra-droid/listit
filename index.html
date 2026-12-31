@@ -201,7 +201,7 @@ button,input,select,textarea{font-family:inherit}
 .fav-chip:active{opacity:0.8;transform:scale(0.97)}
 .fav-btn{background:none;border:none;font-size:16px;cursor:pointer;padding:2px;line-height:1;flex-shrink:0;opacity:0.2}
 .fav-btn.on{opacity:1}
-#tb-todo,#tb-shared,#sv-todo,#sv-shared{display:none!important}
+
 
 /* ---------- Xmas ---------- */
 .top-bar.bg-xmas{background:linear-gradient(90deg,#B91C1C,#166534)}
@@ -247,6 +247,29 @@ button,input,select,textarea{font-family:inherit}
 .x-to{color:#166534;font-size:14px;text-align:right}
 .x-un{color:#B91C1C;font-size:13px;font-weight:600}
 .x-empty{text-align:center;color:#9CA3AF;padding:14px;font-size:14px}
+
+/* ---------- Tabs switches, Birthdays, Trips ---------- */
+.tsw{width:46px;height:28px;border-radius:14px;border:none;background:#D1D5DB;position:relative;cursor:pointer;flex:none;transition:background .15s}
+.tsw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
+.tsw.on{background:#16A34A}.tsw.on i{left:21px}
+.top-bar.bg-bday{background:linear-gradient(90deg,#DB2777,#9333EA)}.tab-btn.ab{background:#DB2777!important;color:#fff!important}#tb-bday{background:#FCE7F3;color:#9D174D}
+.top-bar.bg-trip{background:linear-gradient(90deg,#0E7490,#0369A1)}.tab-btn.ap{background:#0E7490!important;color:#fff!important}#tb-trip{background:#CFFAFE;color:#155E75}
+#tb-xmas{background:#FEE2E2;color:#991B1B}
+.t-bday .section-scroll{background:#FDF2F8}.t-trip .section-scroll{background:#F0FDFF}
+.bh{background:linear-gradient(135deg,#DB2777,#9333EA);color:#fff;border-radius:20px;padding:18px;margin:12px 12px 6px}
+.th{background:linear-gradient(135deg,#0E7490,#0369A1);color:#fff;border-radius:20px;padding:18px;margin:12px 12px 6px}
+.b-add{display:flex;gap:8px;margin:12px 12px 0;align-items:center}
+.b-card{display:flex;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:12px;margin:0 12px 8px;box-shadow:0 1px 3px rgba(0,0,0,.06);cursor:pointer}
+.b-card.soon{border-left:5px solid #DB2777}
+.b-date{width:48px;height:48px;border-radius:12px;background:#FCE7F3;color:#9D174D;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none;text-transform:uppercase}
+.b-date b{font-size:19px;line-height:1}
+.t-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #EEF6F8}
+.t-item:last-child{border-bottom:0}
+.t-box{width:26px;height:26px;border-radius:8px;border:2px solid #0E7490;background:#fff;color:#fff;font-weight:800;cursor:pointer;flex:none}
+.t-item.done .t-box{background:#0E7490}
+.t-txt{flex:1;font-size:15px;font-weight:600;color:#1A1E5C;cursor:pointer}
+.t-item.done .t-txt{color:#9CA3AF;text-decoration:line-through}
+.t-who{width:28px;height:28px;border-radius:50%;border:none;color:#fff;font-weight:800;font-size:12px;cursor:pointer;flex:none}
 </style>
 </head>
 <body>
@@ -339,6 +362,8 @@ button,input,select,textarea{font-family:inherit}
     <button class="tab-btn" id="tb-watch" onclick="goSec('watch',this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Watch</button>
     <button class="tab-btn" id="tb-todo" onclick="goSec('todo',this)"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Buy / Do</button>
     <button class="tab-btn" id="tb-shared" onclick="goSec('shared',this)"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Shared</button>
+    <button class="tab-btn" id="tb-bday" onclick="goSec('bday',this)"><svg viewBox="0 0 24 24"><path d="M20 21v-8a2 2 0 00-2-2H6a2 2 0 00-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3M12 8v3M17 8v3"/><path d="M7 4h.01M12 4h.01M17 4h.01"/></svg>Birthdays</button>
+    <button class="tab-btn" id="tb-trip" onclick="goSec('trip',this)"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M3 13h18"/></svg>Trips</button>
     <button class="tab-btn" id="tb-xmas" onclick="goSec('xmas',this)"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 010-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 010 5"/></svg>Xmas</button>
   </div>
 
@@ -405,6 +430,8 @@ button,input,select,textarea{font-family:inherit}
     </div>
   </div>
 
+  <div class="section-view t-bday" id="sv-bday"><div class="section-scroll"><div id="bday-view"></div></div></div>
+  <div class="section-view t-trip" id="sv-trip"><div class="section-scroll"><div id="trip-view"></div></div></div>
   <div class="section-view t-xmas" id="sv-xmas">
     <div class="section-scroll"><div id="xmas-view"></div></div>
   </div>
@@ -427,8 +454,8 @@ const CATS={produce:['apple','banana','orange','grape','strawberry','blueberry',
 const CORD=['produce','meatdairy','other'];
 const CLBL={produce:'Fruit / Veg',meatdairy:'Meat & Dairy',other:'Other'};
 const PLBL={now:'Now',soon:'Soon',later:'Later'},WLBL={towatch:'To watch',watching:'Watching',watched:'Watched'},GLBL={comedy:'Comedy',drama:'Drama',thriller:'Thriller',horror:'Horror',action:'Action',documentary:'Doco',other:'Other'};
-const SMETA={grocery:{title:'Shop',bar:'bg-grocery',na:'ag'},cook:{title:'Cook',bar:'bg-cook',na:'ak'},watch:{title:'To Watch',bar:'bg-watch',na:'aw'},todo:{title:'Buy / Do',bar:'bg-todo',na:'at'},shared:{title:'Shared',bar:'bg-shared',na:'as'},xmas:{title:'Christmas gifts',bar:'bg-xmas',na:'ax'}};
-let me=localStorage.getItem('li2_user'),db=null,live={grocery:{},cook:{},watch:{},todo:{},shared:{},xpeople:{},xgifts:{},favourites:{}},wFilters=new Set(['all']),todoWhoFilter='both',undoData=null,undoTimer=null,sheetCb=null,pendingCookPhoto='';
+const SMETA={grocery:{title:'Shop',bar:'bg-grocery',na:'ag'},cook:{title:'Cook',bar:'bg-cook',na:'ak'},watch:{title:'To Watch',bar:'bg-watch',na:'aw'},todo:{title:'Buy / Do',bar:'bg-todo',na:'at'},shared:{title:'Shared',bar:'bg-shared',na:'as'},xmas:{title:'Christmas gifts',bar:'bg-xmas',na:'ax'},bday:{title:'Birthdays',bar:'bg-bday',na:'ab'},trip:{title:'Trip packing',bar:'bg-trip',na:'ap'}};
+let me=localStorage.getItem('li2_user'),db=null,live={grocery:{},cook:{},watch:{},todo:{},shared:{},xpeople:{},xgifts:{},bdays:{},trips:{},favourites:{}},wFilters=new Set(['all']),todoWhoFilter='both',undoData=null,undoTimer=null,sheetCb=null,pendingCookPhoto='';
 
 const FIREBASE_CFG={apiKey:"AIzaSyB5-IGWXIC2ADnqSY0skG2-4inuKK9RBjE",authDomain:"list-it-42be0.firebaseapp.com",databaseURL:"https://list-it-42be0-default-rtdb.firebaseio.com",projectId:"list-it-42be0",storageBucket:"list-it-42be0.firebasestorage.app",messagingSenderId:"54931131581",appId:"1:54931131581:web:3d6dad84545da89e6f7bd4"};
 
@@ -460,7 +487,7 @@ function initFirebase2(cfg){
   const connect=()=>firebase.auth().signInAnonymously().catch(e=>{console.warn('sign-in',e&&e.code);setTimeout(connect,5000);});
   firebase.auth().onAuthStateChanged(u=>{if(u&&!listening){listening=true;setupListeners();}else if(!u)connect();});
 }
-function renderAll(){['grocery','cook','watch','todo','shared','xmas'].forEach(renderSec);rFavStrip();}
+function renderAll(){['grocery','cook','watch','todo','shared','xmas','bday','trip'].forEach(renderSec);rFavStrip();}
 function pickUser(u){me=u;localStorage.setItem('li2_user',u);hide('user-overlay');launchApp();}
 function launchApp(){setTimeout(homeHint,1500);const a=document.getElementById('app');a.style.cssText='display:flex;flex-direction:column;height:100%';document.getElementById('chip-dot').style.background=UC[me];document.getElementById('chip-name').textContent=UN[me];addSectionSwipe();setAppIcon();;const o=localStorage.getItem('li2_open');if(o&&o!=='grocery'&&!isHid(o))goSec(o,document.getElementById('tb-'+o));}
 function genAppIcon(){
@@ -483,7 +510,7 @@ function setupListeners(){setTimeout(weeklyBackup,8000);
   db.ref('.info/connected').on('value',x=>{if(x.val())flushOutbox();});
   db.ref('meta/members').on('value',x=>{const m=x.val();if(m){setMembers(m);localStorage.setItem('li2_members',JSON.stringify(m));}});
   db.ref('settings/hidden').on('value',x=>{hiddenTabs=x.val()||{todo:true,shared:true};try{localStorage.setItem('li2_hidden',JSON.stringify(hiddenTabs));}catch(e){}applyHidden();});
-  ['grocery','watch','todo','shared','xpeople','xgifts'].forEach(s=>{
+  ['grocery','watch','todo','shared','xpeople','xgifts','bdays','trips'].forEach(s=>{
     db.ref(s).on('value',snap=>{
       live[s]=snap.val()||{};
       outbox.filter(j=>j.p.split('/')[0]===s).forEach(j=>{const k=j.p.split('/');let o=live;for(let i=0;i<k.length-1;i++){if(o[k[i]]==null||typeof o[k[i]]!=='object')o[k[i]]={};o=o[k[i]];}if(j.v==null)delete o[k[k.length-1]];else o[k[k.length-1]]=j.v;});
@@ -509,9 +536,9 @@ function flushOutbox(){if(!db||!outbox.length)return;outbox.slice().forEach(job=
 function dbSet(p,v){dbWrite(p,v);}
 function dbDel(p){dbWrite(p,null);}
 function dbNew(s,o){const id='i'+Date.now()+Math.random().toString(36).slice(2,5);dbWrite(s+'/'+id,o);return id;}
-function renderSec(s){setTimeout(updBadges,0);if(s==='grocery')rGrocery();else if(s==='cook')return;else if(s==='watch')rWatch();else if(s==='todo')rTodo();else if(s==='shared')rShared();else if(s==='xpeople'||s==='xgifts'||s==='xmas')rXmas();}
+function renderSec(s){setTimeout(updBadges,0);if(s==='grocery')rGrocery();else if(s==='cook')return;else if(s==='watch')rWatch();else if(s==='todo')rTodo();else if(s==='shared')rShared();else if(s==='xpeople'||s==='xgifts'||s==='xmas')rXmas();else if(s==='bdays'||s==='bday')rBday();else if(s==='trips'||s==='trip')rTrip();}
 
-const SECS=['grocery','cook','watch','xmas','todo','shared'];let curSec=0;
+const SECS=['grocery','cook','watch','bday','trip','xmas','todo','shared'];let curSec=0;
 function goSec(name,btn){if(name==='cook'){const f=document.getElementById('cook-frame');if(!f.src)f.src='cookit/';}curSec=SECS.indexOf(name);document.querySelectorAll('.section-view').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(e=>{e.className='tab-btn';});document.getElementById('sv-'+name).classList.add('active');const m=SMETA[name];btn.classList.add(m.na);document.getElementById('top-bar').className='top-bar '+m.bar;document.getElementById('top-title').textContent=m.title;}
 
 const esc=s=>s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'):'';
@@ -672,18 +699,19 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.14',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};const isHid=s=>s==='xmas'?hiddenTabs.xmas!==false:!!hiddenTabs[s];
+const VER='3.15',ALLSECS=['grocery','cook','watch','bday','trip','xmas','todo','shared'];let hiddenTabs={};const OPTIN=['bday','trip','xmas','todo','shared'];const isHid=s=>OPTIN.includes(s)?hiddenTabs[s]!==false:!!hiddenTabs[s];
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=isHid(s);if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&isHid(curName))goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
   set('grocery',Object.values(live.grocery||{}).filter(i=>!i.checked).length);
   set('watch',0);
+  set('bday',bSoon());
   set('xmas',Object.keys(live.xpeople||{}).filter(id=>!xGiftOf(id)).length);}
 function openSettings(){const open=localStorage.getItem('li2_open')||'grocery';
   openSheet('Settings',`<div style="max-height:62vh;overflow-y:auto">
   <div class="set-lbl">Who's using this phone</div><div class="set-row"><span>I am</span><span class="seg">${MEMBERS.map(u=>`<button class="${me===u?'on':''}" onclick="setMe('${u}')">${UN[u]}</button>`).join('')}</span></div>
   <div class="set-lbl">This phone</div><div class="set-row"><span>Open on</span><span class="seg">${[['grocery','Shop'],['cook','Cook'],['watch','Watch']].map(([k,l])=>`<button class="${open===k?'on':''}" onclick="localStorage.setItem('li2_open','${k}');openSettings()">${l}</button>`).join('')}</span></div>
-  <div class="set-row"><span>🎄 Xmas gifts tab</span><button class="wd-tog" onclick="db.ref('settings/hidden/xmas').set(${isHid('xmas')?'false':'true'});setTimeout(openSettings,300)">${isHid('xmas')?'Turn on':'Turn off'}</button></div>
+  ${tabsHtml()}
   <div class="set-lbl">Lookups</div><div class="set-row"><span>Recipe import &amp; Watch search</span><span id="set-imp" style="font-size:14px;color:#6B7280">Checking…</span></div>
   <div class="set-row" style="cursor:pointer" onclick="openTips()"><span>✨ Cool features</span><span style="color:#9CA3AF;font-size:20px">›</span></div>
   <div class="set-lbl">Your household</div><div class="set-row"><span style="font-weight:700;color:#2433B0">${esc(HH||'')}</span><button class="wd-tog" onclick="shareCode()">Share code</button></div>
@@ -773,6 +801,65 @@ function xEditGift(id){const g=live.xgifts[id];if(!g)return;const P=Object.entri
   <select class="efield" id="xg-w"><option value="0"${g.wrapped?'':' selected'}>Not wrapped</option><option value="1"${g.wrapped?' selected':''}>Wrapped ✨</option></select>
   <button class="x-pick new" onclick="closeSheet();rm('xgifts','${id}')">Delete gift</button>`,()=>{const n=document.getElementById('xg-n').value.trim();if(!n)return;
     dbSet(`xgifts/${id}`,{...g,name:n,cost:+document.getElementById('xg-c').value||0,to:document.getElementById('xg-t').value,wrapped:document.getElementById('xg-w').value==='1'});});}
+
+
+// ---------- Tabs switches ----------
+const TABLIST=[['grocery','🛒 Shop'],['cook','🍳 Cook'],['watch','🎬 Watch'],['bday','🎂 Birthdays'],['trip','🧳 Trips'],['xmas','🎄 Xmas gifts'],['todo','✅ Buy / Do'],['shared','🔗 Shared']];
+function setTab(k,on){if(!on&&SECS.filter(s=>s!==k).length===0)return;hiddenTabs={...hiddenTabs,[k]:!on};applyHidden();if(db)db.ref('settings/hidden/'+k).set(!on);setTimeout(openSettings,200);}
+function tabsHtml(){return `<div class="set-lbl">Tabs</div>`+TABLIST.map(([k,l])=>`<div class="set-row"><span>${l}</span><button class="tsw${isHid(k)?'':' on'}" onclick="setTab('${k}',${isHid(k)})" aria-label="${isHid(k)?'Turn on':'Turn off'}"><i></i></button></div>`).join('');}
+
+// ---------- Birthdays ----------
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function bNext(b){const t=new Date();t.setHours(0,0,0,0);let d=new Date(t.getFullYear(),b.m-1,b.d);if(d<t)d=new Date(t.getFullYear()+1,b.m-1,b.d);return{date:d,days:Math.round((d-t)/864e5)};}
+function bWhen(n){return n===0?'Today 🎉':n===1?'Tomorrow':n<=13?`In ${n} days`:n<=60?`In ${Math.round(n/7)} weeks`:`In ${Math.round(n/30)} months`;}
+function bSoon(){return Object.values(live.bdays||{}).filter(b=>b.m&&bNext(b).days<=14).length;}
+function rBday(){const el=document.getElementById('bday-view');if(!el)return;setTimeout(updBadges,0);
+  const L=Object.entries(live.bdays||{}).filter(([,b])=>b.m&&b.d).map(([id,b])=>[id,b,bNext(b)]).sort((a,b)=>a[2].days-b[2].days);
+  const row=([id,b,n])=>{const turns=b.y?n.date.getFullYear()-b.y:null;return `<div class="b-card${n.days<=14?' soon':''}" onclick="bEdit('${id}')"><div class="b-date"><b>${b.d}</b>${MON[b.m-1]}</div><div class="x-mid"><div class="x-name">${esc(b.name)}${turns?`<small>turns ${turns}</small>`:''}</div><div class="x-sub">${bWhen(n.days)}${b.note?' · '+esc(b.note):''}</div></div></div>`;};
+  const soon=L.filter(r=>r[2].days<=30),later=L.filter(r=>r[2].days>30);
+  el.innerHTML=`<div class="bh"><div class="xh-t">🎂 Birthdays</div>${L.length?`<div class="xh-big">${esc(L[0][1].name)}</div><div style="font-size:15px;opacity:.9">${bWhen(L[0][2].days)} · ${L[0][1].d} ${MON[L[0][1].m-1]}</div>`:'<div class="xh-big">Add your people</div>'}</div>
+  <div class="b-add"><input class="efield" id="b-n" placeholder="Name" style="flex:2;margin:0"><input class="efield" id="b-d" type="date" style="flex:2;margin:0"><button class="add-btn" style="background:#DB2777" onclick="bAdd()">+</button></div>
+  <div style="font-size:12px;color:#9CA3AF;margin:4px 16px 0">Don't know the year? Pick any year, then untick "Year known" when you edit them.</div>
+  ${soon.length?`<div class="x-lbl" style="color:#9D174D">Next 30 days <span style="background:#FCE7F3;color:#9D174D">${soon.length}</span></div>`+soon.map(row).join(''):''}
+  ${later.length?`<div class="x-lbl" style="color:#6B7280">Later <span style="background:#F3F4F6;color:#6B7280">${later.length}</span></div>`+later.map(row).join(''):''}
+  ${L.length?'':'<div class="x-empty">No birthdays yet</div>'}<div style="height:40px"></div>`;}
+function bAdd(){const n=document.getElementById('b-n').value.trim(),v=document.getElementById('b-d').value;if(!n||!v)return;const [y,m,d]=v.split('-').map(Number);dbNew('bdays',{name:n,d,m,y,note:'',by:me,at:Date.now()});document.getElementById('b-n').value='';document.getElementById('b-d').value='';}
+function bEdit(id){const b=live.bdays[id];if(!b)return;const iso=`${b.y||2000}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}`;
+  openSheet(b.name,`<input class="efield" id="be-n" value="${esc(b.name)}" placeholder="Name"><input class="efield" id="be-d" type="date" value="${iso}">
+  <label class="set-row" style="cursor:pointer"><span>Year known (shows age)</span><input type="checkbox" id="be-y" ${b.y?'checked':''} style="width:20px;height:20px"></label>
+  <input class="efield" id="be-no" value="${esc(b.note||'')}" placeholder="Note or gift idea (optional)" style="margin-top:9px">
+  <button class="x-pick new" onclick="closeSheet();rm('bdays','${id}')">Delete birthday</button>`,()=>{const n=document.getElementById('be-n').value.trim(),v=document.getElementById('be-d').value;if(!n||!v)return;const [y,m,d]=v.split('-').map(Number);
+    dbSet(`bdays/${id}`,{...b,name:n,d,m,y:document.getElementById('be-y').checked?y:null,note:document.getElementById('be-no').value.trim()});});}
+
+// ---------- Trips ----------
+let tripCur=localStorage.getItem('li2_trip')||'';
+const TSTART=['Toothbrush','Toothpaste','Phone charger','Wallet','Sunscreen','Swimmers','Sunglasses','Medication','Keys','Headphones'];
+function rTrip(){const el=document.getElementById('trip-view');if(!el)return;const T=Object.entries(live.trips||{}).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  if(!T.find(([id])=>id===tripCur))tripCur=T.length?T[0][0]:'';
+  const t=tripCur&&live.trips[tripCur];
+  const chips=`<div class="fbar" style="padding:12px 12px 0">${T.map(([id,x])=>`<div class="fchip${id===tripCur?' on':''}" style="${id===tripCur?'background:#0E7490;color:#fff;border-color:#0E7490':''}" onclick="tripCur='${id}';localStorage.setItem('li2_trip',tripCur);rTrip()">${esc(x.name)}</div>`).join('')}<div class="fchip" onclick="tNew()">+ New trip</div></div>`;
+  if(!t){el.innerHTML=chips+`<div class="x-empty" style="padding:40px 20px">Start a trip to make a shared packing list.<br><br><button class="x-btn" style="background:#0E7490" onclick="tNew()">+ New trip</button></div>`;return;}
+  const I=Object.entries(t.items||{}),done=I.filter(([,i])=>i.packed).length,pct=I.length?Math.round(done/I.length*100):0;
+  const groups=[['both','Shared'],...MEMBERS.map(m=>[m,UN[m]])];
+  const item=([iid,i])=>`<div class="t-item${i.packed?' done':''}"><button class="t-box" onclick="dbSet('trips/${tripCur}/items/${iid}/packed',${!i.packed})">${i.packed?'✓':''}</button><span class="t-txt" onclick="tEditItem('${iid}')">${esc(i.text)}</span><button class="t-who" style="background:${UC[i.who]||'#9CA3AF'}" onclick="tCycle('${iid}')">${i.who&&i.who!=='both'?esc((UN[i.who]||'')[0]||''):'⇄'}</button></div>`;
+  el.innerHTML=chips+`<div class="th"><div class="xh-t">🧳 ${esc(t.date||'Packing list')}</div><div class="xh-big" onclick="tEditTrip()" style="cursor:pointer">${esc(t.name)} ✎</div><div class="xh-bar"><i style="width:${pct}%;background:linear-gradient(90deg,#A5F3FC,#FDE68A)"></i></div><div style="font-size:13px;margin-top:8px;opacity:.9">${done} of ${I.length} packed</div></div>
+  <div class="b-add"><input class="efield" id="t-in" placeholder="Add items (comma-separate for several)…" style="margin:0" onkeydown="if(event.key==='Enter')tAdd()"><button class="add-btn" style="background:#0E7490" onclick="tAdd()">+</button></div>
+  ${groups.map(([k,l])=>{const g=I.filter(([,i])=>(i.who||'both')===k).sort((a,b)=>(a[1].packed-b[1].packed)||(a[1].text||'').localeCompare(b[1].text||''));return g.length?`<div class="x-lbl" style="color:#155E75">${esc(l)} <span style="background:#CFFAFE;color:#155E75">${g.filter(([,i])=>!i.packed).length}</span></div><div class="x-all">${g.map(item).join('')}</div>`:'';}).join('')}
+  ${I.length?'':`<div class="x-empty">Nothing on the list yet. <a href="#" onclick="event.preventDefault();tStarter()" style="color:#0E7490;font-weight:700">Add the basics</a></div>`}
+  <div style="font-size:12px;color:#9CA3AF;margin:10px 16px">Tap the circle on the right to say who's packing it.</div>
+  <div style="height:40px"></div>`;}
+function tNew(){const T=Object.entries(live.trips||{}).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  openSheet('New trip',`<input class="efield" id="tn-n" placeholder="Where to? e.g. Sorrento"><input class="efield" id="tn-d" placeholder="When? e.g. 17 Jan (optional)">${T.length?`<select class="efield" id="tn-c"><option value="">Start empty</option>${T.map(([id,x])=>`<option value="${id}">Copy list from ${esc(x.name)}</option>`).join('')}</select>`:''}`,()=>{const n=document.getElementById('tn-n').value.trim();if(!n)return;
+    const c=document.getElementById('tn-c'),src=c&&c.value&&live.trips[c.value];const items={};if(src)Object.values(src.items||{}).forEach((i,k)=>{items['i'+Date.now()+k]={text:i.text,who:i.who||'both',packed:false};});
+    tripCur=dbNew('trips',{name:n,date:document.getElementById('tn-d').value.trim(),items,by:me,at:Date.now()});localStorage.setItem('li2_trip',tripCur);});
+  document.getElementById('sheet-save').textContent='Create';}
+function tAdd(){const el=document.getElementById('t-in');el.value.split(/[,\n]+/).map(x=>x.trim()).filter(Boolean).forEach((x,k)=>dbSet(`trips/${tripCur}/items/i${Date.now()}${k}`,{text:x,who:'both',packed:false}));el.value='';}
+function tStarter(){TSTART.forEach((x,k)=>dbSet(`trips/${tripCur}/items/i${Date.now()}${k}`,{text:x,who:'both',packed:false}));}
+function tCycle(iid){const i=live.trips[tripCur].items[iid];const o=['both',...MEMBERS],n=o[(o.indexOf(i.who||'both')+1)%o.length];dbSet(`trips/${tripCur}/items/${iid}/who`,n);}
+function tEditItem(iid){const i=live.trips[tripCur].items[iid];openSheet('Item',`<input class="efield" id="ti-t" value="${esc(i.text)}"><button class="x-pick new" onclick="closeSheet();dbDel('trips/${tripCur}/items/${iid}')">Remove item</button>`,()=>{const v=document.getElementById('ti-t').value.trim();if(v)dbSet(`trips/${tripCur}/items/${iid}/text`,v);});}
+function tEditTrip(){const t=live.trips[tripCur];openSheet('Trip',`<input class="efield" id="te-n" value="${esc(t.name)}"><input class="efield" id="te-d" value="${esc(t.date||'')}" placeholder="When?">
+  <button class="x-pick" onclick="Object.keys(live.trips['${tripCur}'].items||{}).forEach(k=>dbSet('trips/${tripCur}/items/'+k+'/packed',false));closeSheet()">↺ Untick everything</button>
+  <button class="x-pick new" onclick="if(confirm('Delete this trip and its list?')){closeSheet();rm('trips','${tripCur}')}">Delete trip</button>`,()=>{const n=document.getElementById('te-n').value.trim();if(n){dbSet(`trips/${tripCur}/name`,n);dbSet(`trips/${tripCur}/date`,document.getElementById('te-d').value.trim());}});}
 
 // ---------- households (each couple has its own private space) ----------
 const VEG=['apple','apricot','avocado','banana','basil','bean','beetroot','berry','bokchoy','broccoli','cabbage','capsicum','carrot','celery','cherry','chilli','chive','coconut','corn','cress','cucumber','date','dill','eggplant','endive','fennel','fig','garlic','ginger','grape','guava','kale','kiwi','kumquat','leek','lemon','lettuce','lime','lychee','mandarin','mango','melon','mint','mushroom','nectarine','okra','olive','onion','orange','papaya','parsley','parsnip','pea','peach','pear','pepper','persimmon','pineapple','plum','pomelo','potato','pumpkin','quince','radish','raisin','rhubarb','rocket','sage','shallot','spinach','sprout','squash','swede','tangelo','taro','thyme','tomato','turnip','walnut','yam','zucchini','almond','cashew','pecan','peanut','chestnut','pistachio','hazelnut','macadamia','sultana','currant','gooseberry','blueberry','raspberry','cranberry','boysenberry','mulberry','starfruit','dragonfruit','passionfruit','jackfruit','durian','rambutan','longan','feijoa','loquat','tamarind','plantain','cassava','jicama','kohlrabi','artichoke','asparagus','cauliflower','celeriac','chard','chickpea','lentil','edamame','sorrel','tarragon','oregano','rosemary','coriander','lemongrass','galangal','turmeric','wasabi','horseradish','nashi','pomegranate','cantaloupe','honeydew','watermelon','clementine','grapefruit','yuzu','bergamot','kiwano','sapote','soursop','salak','mangosteen','cherimoya','okra2'].filter(w=>!/\d/.test(w));
