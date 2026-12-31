@@ -462,7 +462,7 @@ function initFirebase2(cfg){
 }
 function renderAll(){['grocery','cook','watch','todo','shared','xmas'].forEach(renderSec);rFavStrip();}
 function pickUser(u){me=u;localStorage.setItem('li2_user',u);hide('user-overlay');launchApp();}
-function launchApp(){setTimeout(homeHint,1500);const a=document.getElementById('app');a.style.cssText='display:flex;flex-direction:column;height:100%';document.getElementById('chip-dot').style.background=UC[me];document.getElementById('chip-name').textContent=UN[me];addSectionSwipe();setAppIcon();;const o=localStorage.getItem('li2_open');if(o&&o!=='grocery')goSec(o,document.getElementById('tb-'+o));}
+function launchApp(){setTimeout(homeHint,1500);const a=document.getElementById('app');a.style.cssText='display:flex;flex-direction:column;height:100%';document.getElementById('chip-dot').style.background=UC[me];document.getElementById('chip-name').textContent=UN[me];addSectionSwipe();setAppIcon();;const o=localStorage.getItem('li2_open');if(o&&o!=='grocery'&&!isHid(o))goSec(o,document.getElementById('tb-'+o));}
 function genAppIcon(){
   const s=180,c=document.createElement('canvas');c.width=s;c.height=s;const ctx=c.getContext('2d');
   const r=40;ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(s-r,0);ctx.quadraticCurveTo(s,0,s,r);ctx.lineTo(s,s-r);ctx.quadraticCurveTo(s,s,s-r,s);ctx.lineTo(r,s);ctx.quadraticCurveTo(0,s,0,s-r);ctx.lineTo(0,r);ctx.quadraticCurveTo(0,0,r,0);ctx.closePath();ctx.fillStyle='#2433B0';ctx.fill();
@@ -672,9 +672,9 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.13',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};
-function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=!!hiddenTabs[s];if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
-  const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&hiddenTabs[curName])goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
+const VER='3.14',ALLSECS=['grocery','cook','watch','xmas'];let hiddenTabs={};const isHid=s=>s==='xmas'?hiddenTabs.xmas!==false:!!hiddenTabs[s];
+function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=isHid(s);if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
+  const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&isHid(curName))goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
   set('grocery',Object.values(live.grocery||{}).filter(i=>!i.checked).length);
   set('watch',0);
@@ -682,7 +682,8 @@ function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);
 function openSettings(){const open=localStorage.getItem('li2_open')||'grocery';
   openSheet('Settings',`<div style="max-height:62vh;overflow-y:auto">
   <div class="set-lbl">Who's using this phone</div><div class="set-row"><span>I am</span><span class="seg">${MEMBERS.map(u=>`<button class="${me===u?'on':''}" onclick="setMe('${u}')">${UN[u]}</button>`).join('')}</span></div>
-  <div class="set-lbl">This phone</div><div class="set-row"><span>Open on</span><span class="seg">${[['grocery','Shop'],['cook','Cook'],['watch','Watch'],['xmas','Xmas']].map(([k,l])=>`<button class="${open===k?'on':''}" onclick="localStorage.setItem('li2_open','${k}');openSettings()">${l}</button>`).join('')}</span></div>
+  <div class="set-lbl">This phone</div><div class="set-row"><span>Open on</span><span class="seg">${[['grocery','Shop'],['cook','Cook'],['watch','Watch']].map(([k,l])=>`<button class="${open===k?'on':''}" onclick="localStorage.setItem('li2_open','${k}');openSettings()">${l}</button>`).join('')}</span></div>
+  <div class="set-row"><span>🎄 Xmas gifts tab</span><button class="wd-tog" onclick="db.ref('settings/hidden/xmas').set(${isHid('xmas')?'false':'true'});setTimeout(openSettings,300)">${isHid('xmas')?'Turn on':'Turn off'}</button></div>
   <div class="set-lbl">Lookups</div><div class="set-row"><span>Recipe import &amp; Watch search</span><span id="set-imp" style="font-size:14px;color:#6B7280">Checking…</span></div>
   <div class="set-row" style="cursor:pointer" onclick="openTips()"><span>✨ Cool features</span><span style="color:#9CA3AF;font-size:20px">›</span></div>
   <div class="set-lbl">Your household</div><div class="set-row"><span style="font-weight:700;color:#2433B0">${esc(HH||'')}</span><button class="wd-tog" onclick="shareCode()">Share code</button></div>
@@ -713,7 +714,7 @@ function wPickForUs(){const all=Object.entries(live.watch||{}).filter(([,it])=>(
   pool.sort((a,b)=>wScore(b[1])-wScore(a[1]));const top=pool.slice(0,Math.min(5,pool.length));
   const [id]=top[Math.floor(Math.random()*top.length)];editWatch(id);}
 
-try{hiddenTabs=JSON.parse(localStorage.getItem('li2_hidden')||'{"todo":true,"shared":true}');ALLSECS.forEach(t=>{const b=document.getElementById('tb-'+t);if(b&&hiddenTabs[t])b.style.display='none';});SECS.length=0;ALLSECS.forEach(t=>{if(!hiddenTabs[t])SECS.push(t);});}catch(e){}
+try{hiddenTabs=JSON.parse(localStorage.getItem('li2_hidden')||'{"todo":true,"shared":true}');ALLSECS.forEach(t=>{const b=document.getElementById('tb-'+t);if(b&&isHid(t))b.style.display='none';});SECS.length=0;ALLSECS.forEach(t=>{if(!isHid(t))SECS.push(t);});}catch(e){}
 
 
 // ---------- Xmas: people, a stash of gifts, and matching them up ----------
