@@ -727,7 +727,7 @@ function openSheet(title,html,cb){document.getElementById('sheet-title').textCon
 function closeSheet(){document.getElementById('esheet').classList.remove('open');document.getElementById('ebdrop').classList.remove('open');sheetCb=null;}
 
 // ---------- v2.1: settings, hidden tabs, badges ----------
-const VER='3.16',ALLSECS=['grocery','cook','watch','bday','trip','xmas','todo','shared'];let hiddenTabs={};const OPTIN=['bday','trip','xmas','todo','shared'];const isHid=s=>OPTIN.includes(s)?hiddenTabs[s]!==false:!!hiddenTabs[s];
+const VER='3.17',ALLSECS=['grocery','cook','watch','bday','trip','xmas','todo','shared'];let hiddenTabs={};const OPTIN=['bday','trip','xmas','todo','shared'];const isHid=s=>OPTIN.includes(s)?hiddenTabs[s]!==false:!!hiddenTabs[s];
 function applyHidden(){SECS.length=0;ALLSECS.forEach(s=>{const b=document.getElementById('tb-'+s),h=isHid(s);if(b)b.style.display=h?'none':'';if(!h)SECS.push(s);});
   const cur=document.querySelector('.section-view.active');const curName=cur&&cur.id.replace('sv-','');if(curName&&isHid(curName))goSec('grocery',document.getElementById('tb-grocery'));curSec=Math.max(0,SECS.indexOf(curName));}
 function updBadges(){const set=(s,n)=>{const b=document.getElementById('tb-'+s);if(!b)return;let e=b.querySelector('.tbadge');if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='tbadge';b.appendChild(e);}e.textContent=n>99?'99+':n;};
@@ -843,21 +843,21 @@ function bWhen(n){return n===0?'Today 🎉':n===1?'Tomorrow':n<=13?`In ${n} days
 function bSoon(){return Object.values(live.bdays||{}).filter(b=>b.m&&bNext(b).days<=14).length;}
 function rBday(){const el=document.getElementById('bday-view');if(!el)return;setTimeout(updBadges,0);
   const L=Object.entries(live.bdays||{}).filter(([,b])=>b.m&&b.d).map(([id,b])=>[id,b,bNext(b)]).sort((a,b)=>a[2].days-b[2].days);
-  const row=([id,b,n])=>{const turns=b.y?n.date.getFullYear()-b.y:null;return `<div class="b-card${n.days<=14?' soon':''}" onclick="bEdit('${id}')"><div class="b-date"><b>${b.d}</b>${MON[b.m-1]}</div><div class="x-mid"><div class="x-name">${esc(b.name)}${turns?`<small>turns ${turns}</small>`:''}</div><div class="x-sub">${bWhen(n.days)}${b.note?' · '+esc(b.note):''}</div></div></div>`;};
+  const row=([id,b,n])=>{return `<div class="b-card${n.days<=14?' soon':''}" onclick="bEdit('${id}')"><div class="b-date"><b>${b.d}</b>${MON[b.m-1]}</div><div class="x-mid"><div class="x-name">${esc(b.name)}</div><div class="x-sub">${bWhen(n.days)}${b.note?' · '+esc(b.note):''}</div></div></div>`;};
   const soon=L.filter(r=>r[2].days<=30),later=L.filter(r=>r[2].days>30);
   el.innerHTML=`<div class="bh"><div class="xh-t">🎂 Birthdays</div>${L.length?`<div class="xh-big">${esc(L[0][1].name)}</div><div style="font-size:15px;opacity:.9">${bWhen(L[0][2].days)} · ${L[0][1].d} ${MON[L[0][1].m-1]}</div>`:'<div class="xh-big">Add your people</div>'}</div>
-  <div class="b-add"><input class="efield" id="b-n" placeholder="Name" style="flex:2;margin:0"><input class="efield" id="b-d" type="date" style="flex:2;margin:0"><button class="add-btn" style="background:#DB2777" onclick="bAdd()">+</button></div>
-  <div style="font-size:12px;color:#9CA3AF;margin:4px 16px 0">Don't know the year? Pick any year, then untick "Year known" when you edit them.</div>
+  <div class="b-add"><input class="efield" id="b-n" placeholder="Name" style="flex:1.6;margin:0;min-width:0">${bPick('b',null,null)}<button class="add-btn" style="background:#DB2777" onclick="bAdd()">+</button></div>
   ${soon.length?`<div class="x-lbl" style="color:#9D174D">Next 30 days <span style="background:#FCE7F3;color:#9D174D">${soon.length}</span></div>`+soon.map(row).join(''):''}
   ${later.length?`<div class="x-lbl" style="color:#6B7280">Later <span style="background:#F3F4F6;color:#6B7280">${later.length}</span></div>`+later.map(row).join(''):''}
   ${L.length?'':'<div class="x-empty">No birthdays yet</div>'}<div style="height:40px"></div>`;}
-function bAdd(){const n=document.getElementById('b-n').value.trim(),v=document.getElementById('b-d').value;if(!n||!v)return;const [y,m,d]=v.split('-').map(Number);dbNew('bdays',{name:n,d,m,y,note:'',by:me,at:Date.now()});document.getElementById('b-n').value='';document.getElementById('b-d').value='';}
-function bEdit(id){const b=live.bdays[id];if(!b)return;const iso=`${b.y||2000}-${String(b.m).padStart(2,'0')}-${String(b.d).padStart(2,'0')}`;
-  openSheet(b.name,`<input class="efield" id="be-n" value="${esc(b.name)}" placeholder="Name"><input class="efield" id="be-d" type="date" value="${iso}">
-  <label class="set-row" style="cursor:pointer"><span>Year known (shows age)</span><input type="checkbox" id="be-y" ${b.y?'checked':''} style="width:20px;height:20px"></label>
-  <input class="efield" id="be-no" value="${esc(b.note||'')}" placeholder="Note or gift idea (optional)" style="margin-top:9px">
-  <button class="x-pick new" onclick="closeSheet();rm('bdays','${id}')">Delete birthday</button>`,()=>{const n=document.getElementById('be-n').value.trim(),v=document.getElementById('be-d').value;if(!n||!v)return;const [y,m,d]=v.split('-').map(Number);
-    dbSet(`bdays/${id}`,{...b,name:n,d,m,y:document.getElementById('be-y').checked?y:null,note:document.getElementById('be-no').value.trim()});});}
+function bPick(px,d,m){return `<select class="efield" id="${px}-dd" style="flex:1;margin:0;padding:12px 6px"><option value="">Day</option>${Array.from({length:31},(_,i)=>`<option${d===i+1?' selected':''}>${i+1}</option>`).join('')}</select><select class="efield" id="${px}-mm" style="flex:1.2;margin:0;padding:12px 6px"><option value="">Month</option>${MON.map((x,i)=>`<option value="${i+1}"${m===i+1?' selected':''}>${x}</option>`).join('')}</select>`;}
+function bRead(px){return[+document.getElementById(px+'-dd').value,+document.getElementById(px+'-mm').value];}
+function bAdd(){const n=document.getElementById('b-n').value.trim(),[d,m]=bRead('b');if(!n||!d||!m)return;dbNew('bdays',{name:n,d,m,note:'',by:me,at:Date.now()});document.getElementById('b-n').value='';document.getElementById('b-dd').value='';document.getElementById('b-mm').value='';}
+function bEdit(id){const b=live.bdays[id];if(!b)return;
+  openSheet(b.name,`<input class="efield" id="be-n" value="${esc(b.name)}" placeholder="Name"><div style="display:flex;gap:8px;margin-bottom:9px">${bPick('be',b.d,b.m)}</div>
+  <input class="efield" id="be-no" value="${esc(b.note||'')}" placeholder="Note or gift idea (optional)">
+  <button class="x-pick new" onclick="closeSheet();rm('bdays','${id}')">Delete birthday</button>`,()=>{const n=document.getElementById('be-n').value.trim(),[d,m]=bRead('be');if(!n||!d||!m)return;
+    dbSet(`bdays/${id}`,{...b,name:n,d,m,y:null,note:document.getElementById('be-no').value.trim()});});}
 
 // ---------- Trips ----------
 let tripCur=localStorage.getItem('li2_trip')||'';
